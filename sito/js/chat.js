@@ -183,6 +183,8 @@
   // cui si chiede, o un cognome che hanno in più d'uno: «meloni»), le ultime notizie. Vanno alla chat, non al fascicolo.
   CH.nonTema = (q, ctx) => {
     const n = B.norm(q), w = n.split(/\s+/).filter(Boolean);
+    // un saluto o un ringraziamento non è un tema («Ciao», 30/11/2026: partiva il fascicolo)
+    if (/^(ciao|salve|buongiorno|buonasera|hey|ehi|hello|hi|grazie|thanks|thank you)\b/.test(n) && w.length <= 3) return true;
     if (CH.trovaPersona(q) || (ctx && CH.trovaPersona(ctx.etichetta))) return true;
     if (/\b(notizi[ae]|novita|news|latest|oggi|ieri|today|yesterday)\b/.test(n)) return true;
     return w.length <= 2 && [...B.persone(), ...B.senatori()].some((p) => { const c = B.norm(p.n).split(" "); return c.slice(-w.length).join(" ") === w.join(" "); });
@@ -422,7 +424,11 @@
       let d = null;
       // una domanda che continua la precedente («e cosa hanno detto?») resta all'agente, che ha il contesto
       // anche quando rimanda a ciò che si è appena detto («dimmi quella del 2025», «e lui?»): il fascicolo non vede la conversazione
+      // anche una conferma o una risposta breve alla proposta dell'agente («Confermo il perimetro proposto», «sì, procedi»):
+      // 30/11/2026 una conferma è finita al fascicolo, che ne ha fatto un dossier sulla Convenzione delle Alpi
       const seguito = storia.length && (/^\s*(e|ma|invece|e invece|and|but)\b/i.test(q) || CH.parole(q).length <= 1
+        || /^\s*(conferm[oa]\w*|procedi|go ahead|confirm\w*)\b/i.test(q)
+        || /^\s*(ok|okay|va bene|sì|si|no|vai|esatto|perfetto|d'accordo|certo|yes|sure)(?=[\s.,;:!?]|$)/i.test(q) && q.trim().split(/\s+/).length <= 2
         || /\b(quell[oaie]|quei|quegli|stess[oaie]|precedente|sopra|appena|anche|ancora|altr[oaie]|lui|lei|loro|that|those|same|previous|again|also|them)\b/.test(B.norm(q))
         || /^\s*(dimmi|dammi|mostrami|fammi|spiega|spiegami|approfondisci|continua|tell me|show me|explain)\b/i.test(q) && CH.parole(q).length <= 4);
       // numeri, classifiche, elenchi di atti e voti vanno all'agente, che ha gli strumenti di conteggio; il fascicolo è per le posizioni

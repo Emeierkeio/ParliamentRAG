@@ -352,7 +352,9 @@ class ContaAtti(Parametri):
     start: dt.date | None = Field(None, description="presentati dal giorno")
     end: dt.date | None = None
     laws: bool = Field(False, description="vero: conta le leggi approvate una volta sola anche se l'atto è nei due rami "
-                                          "(group_by: iniziativa, anno, mese, costituzionale, conversione_decreto)")
+                                          "(group_by: iniziativa, anno, mese, costituzionale, conversione_decreto, legge; legge dà "
+                                          "una riga per legge con numero, anno e titolo, dalla più recente: l'elenco delle leggi. "
+                                          "anno è quello della legge)")
     group_by: list[Literal["ramo", "tipo", "iniziativa", "gruppo_primo_firmatario", "primo_firmatario", "anno", "mese", "legge",
                            "costituzionale", "conversione_decreto", "tema"]] = Field(
         default_factory=list, description="tema: i descrittori dei thesauri di ogni atto (un atto conta sotto ognuno dei suoi)")

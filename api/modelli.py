@@ -29,6 +29,7 @@ class PersonBrief(BaseModel):
     in_office: bool = False
     group: Group | None = None                 # gruppo alla data (oggi, o l'ultimo giorno del mandato); il Misto per componente
     photo: str | None = None
+    url: str | None = None                     # pagina ufficiale su camera.it o senato.it (la foto non è la scheda)
 
 
 class Mandate(BaseModel):

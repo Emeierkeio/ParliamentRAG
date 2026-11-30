@@ -38,9 +38,19 @@ def gruppo(r: dict, prefisso: str = "g_") -> Group | None:
                  kind=r[prefisso + "kind"], part_of=r[prefisso + "part_of"])
 
 
+def pagina_ufficiale(uri: str) -> str | None:
+    """La scheda del parlamentare sul sito della sua Camera, dall'uri (it:person:camera:308805, it:person:senato:29490)."""
+    m = re.fullmatch(r"it:person:(camera|senato):(\d+)", uri or "")
+    if not m:
+        return None
+    if m[1] == "camera":
+        return f"https://www.camera.it/deputati/elenco/{LEGISLATURA}-{m[2]}"
+    return f"https://www.senato.it/composizione/senatori/elenco-alfabetico/scheda-attivita?did={m[2]}"
+
+
 def breve(r: dict) -> PersonBrief:
     return PersonBrief(uri=r["uri"], name=r["name"] or r["uri"], chamber=r["chamber"], in_office=r["in_office"],
-                       group=gruppo(r), photo=r["photo"])
+                       group=gruppo(r), photo=r["photo"], url=pagina_ufficiale(r["uri"]))
 
 
 def brevi(c: psycopg.Connection, uris: list[str], d: dt.date | None = None) -> dict[str, PersonBrief]:

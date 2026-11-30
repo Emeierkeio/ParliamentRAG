@@ -437,10 +437,29 @@ def fascicolo(domanda: str, pesi: dict | None, lingua: str, ip: str, misure: dic
 
 MINIMO_EVIDENZE = 4          # sotto, la domanda va alla chat
 
+# un saluto, un grazie o una conferma rivolta alla chat non è un tema: niente fascicolo, il sito passa alla chat.
+# 30/11/2026: «Ciao» e «Confermo il perimetro proposto» sono partiti come fascicoli (il secondo, un dossier sulle Alpi)
+_SALUTO_O_CONFERMA = re.compile(r"(ciao|salve|buongiorno|buonasera|hey|ehi|hello|grazie|thanks|thank you|procedi|"
+                                r"go ahead|conferm[oa]\w*|confirm\w*)\b", re.I)
+_RISPOSTA_BREVE = re.compile(r"(hi|ok|okay|va bene|s[iì]|no|vai|esatto|perfetto|d'accordo|certo|yes|sure)\b", re.I)
+
+
+def senza_tema(domanda: str) -> bool:
+    """Vero per una frase che non nomina un tema: un saluto o una risposta alla proposta della chat («sì», «no» e
+    «ok» solo da soli o quasi: «No al nucleare» è un tema)."""
+    t = (domanda or "").strip().strip(".!?,;: ")
+    n = len(t.split())
+    return not t or (bool(_SALUTO_O_CONFERMA.match(t)) and n <= 5) or (bool(_RISPOSTA_BREVE.match(t)) and n <= 2)
+
+
 def _fascicolo(domanda: str, pesi: dict | None, lingua: str, ip: str, en: bool, misure: dict,
                pool: ThreadPoolExecutor, tempi: dict) -> Iterator[str]:
     from . import recupero
     passo = lambda n, it=None, eng=None: evento({"type": "progress", "step": n, "message": (eng or MESSAGGI[n][1]) if en else (it or MESSAGGI[n][0])})  # noqa: E731
+    if senza_tema(domanda):
+        yield evento({"type": "complete", "metadata": {"evidence": 0, "out_of_domain": True}})
+        misure.update(risposta=None, esito="senza tema")
+        return
     ambito = recupero.risolvi_ambito(domanda)       # il ramo o l'anno che la domanda nomina
     rami = list(ambito.rami)
     token_rami = RAMI.set(tuple(rami))

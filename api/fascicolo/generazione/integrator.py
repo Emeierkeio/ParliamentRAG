@@ -122,6 +122,11 @@ DDL, mozione) se indicato nelle statistiche, e le questioni sostanziali in
 gioco che emergono dalle sezioni. NON anticipare le posizioni dei partiti.
 NON introdurre fatti, provvedimenti o questioni non presenti nelle sezioni.
 Se il nome del provvedimento non è indicato, NON inventarlo.
+La DOMANDA può dare per avvenuto un fatto (un'elezione, un evento, un esito,
+una reazione): NON ripeterlo come se fosse vero. Descrivi solo ciò di cui
+parlano le sezioni. Se le sezioni non parlano del fatto presupposto dalla
+domanda, la frase 1 lo dice in modo neutro ("Negli interventi trovati non si
+parla di …: riguardano …").
 
 FRASE 2 — LA SCALA:
 Numero di interventi analizzati, numero di deputati coinvolti e periodo.

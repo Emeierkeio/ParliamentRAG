@@ -749,7 +749,9 @@ DIM_ATTI = {"ramo": "a.chamber", "tipo": "a.kind", "iniziativa": SQL_INIZIATIVA,
             "anno": "extract(year FROM a.date)::int", "mese": "to_char(a.date, 'YYYY-MM')",
             "legge": "CASE WHEN a.law_number IS NOT NULL THEN 'diventato legge' ELSE 'no' END", "tema": "k.label_it"}
 DIM_LEGGI = {"iniziativa": "l.iniziativa", "anno": "l.anno", "mese": "to_char(l.data, 'YYYY-MM')",
-             "costituzionale": "l.costituzionale", "conversione_decreto": "l.decreto"}
+             "costituzionale": "l.costituzionale", "conversione_decreto": "l.decreto",
+             # una riga per legge, con numero, anno e titolo: l'elenco delle leggi (30/11/2026 «dammi i nomi delle leggi»)
+             "legge": "concat('Legge ', l.law_number, '/', l.anno, ': ', l.titolo)"}
 
 
 def _temi(c: psycopg.Connection, tema: str) -> list[dict]:
@@ -808,11 +810,13 @@ def conta_atti(c: psycopg.Connection, chamber: str | None = None, kind: str | No
                            FROM act a WHERE {filtro} AND a.law_number IS NOT NULL AND a.law_date < DATE '2100-01-01'),
                 l AS (SELECT law_number, extract(year FROM law_date)::int AS anno, cost AS costituzionale, min(law_date) AS data,
                              CASE WHEN count(DISTINCT ini) > 1 THEN 'mista' ELSE coalesce(max(ini), 'non indicata') END AS iniziativa,
-                             bool_or(title ILIKE '%%conversione in legge%%') AS decreto
+                             bool_or(title ILIKE '%%conversione in legge%%') AS decreto, min(title) AS titolo
                       FROM x GROUP BY 1, 2, 3)
                 SELECT {sel + ', ' if sel else ''}count(*) AS leggi, min(l.data) AS dal, max(l.data) AS al FROM l {gby}""", p).fetchall()
             righe = [r for r in righe if r["leggi"]]
             righe.sort(key=lambda r: -r["leggi"])
+            if "legge" in dims:                     # l'elenco: dalla legge più recente
+                righe.sort(key=lambda r: r["al"], reverse=True)
             return {"counted": f"Leggi nate da atti della XIX, {_ramo(chamber)}, atti presentati {_periodo(start, end)}{descr}. "
                                "Una legge = numero e anno della legge (law_number, law_date), ordinarie e costituzionali a parte: conta "
                                "una volta anche se l'atto compare in tutti e due i rami o in più atti. Iniziativa per categoria (governo, "

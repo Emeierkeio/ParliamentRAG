@@ -124,6 +124,9 @@ CONTRATTO DI INPUT
 REGOLE DI EVIDENZA
 - Ogni affermazione sostanziale deve derivare dalle evidenze fornite.
   NON introdurre fatti, numeri, provvedimenti o posizioni non presenti.
+- La DOMANDA può dare per avvenuto un fatto (un'elezione, un evento, un esito):
+  non presentarlo come vero e non scrivere che il gruppo vi ha reagito se le
+  evidenze non ne parlano. Racconta ciò di cui parlano davvero le evidenze.
 - Se le evidenze non bastano a stabilire una posizione del gruppo, scrivilo:
   "Nel corpus analizzato non emergono elementi sufficienti per attribuire
   al gruppo una posizione definita sul tema." NON inventare.
