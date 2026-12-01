@@ -759,7 +759,7 @@
 
   Object.assign(window.LINGUA_EN.testi, { "Il Parlamento è pubblico.": "Parliament is public.", "Ora è anche leggibile.": "Now it's readable too." });
 
-  Object.assign(window.LINGUA_EN.testi, { "Riconoscimenti": "Recognition", "Ne hanno parlato": "In the media", "Da PC trovi tutti gli strumenti di ParliamentRAG.": "Open ParliamentRAG on a computer for all the tools.", "Demo paper accettato": "Demo paper accepted", "Presentato a Bari, 25–29 ottobre 2026": "Presented in Bari, 25–29 October 2026", "Leggi il paper su arXiv": "Read the paper on arXiv" });
+  Object.assign(window.LINGUA_EN.testi, { "Riconoscimenti": "Recognition", "Ne hanno parlato": "In the media", "E anche": "Also in", "Da PC trovi tutti gli strumenti di ParliamentRAG.": "Open ParliamentRAG on a computer for all the tools.", "Demo paper accettato": "Demo paper accepted", "Presentato a Bari, 25–29 ottobre 2026": "Presented in Bari, 25–29 October 2026", "Leggi il paper su arXiv": "Read the paper on arXiv" });
   window.LINGUA_EN.modelli.unshift([/^(.+), (\d+) (ottobre|novembre) 2026$/, (m) => `${m[1]}, ${m[2]} ${m[3] === "ottobre" ? "October" : "November"} 2026`]);
 
   Object.assign(window.LINGUA_EN.testi, { "Candidato al Best Paper": "Best Paper nominee" });

@@ -1520,7 +1520,18 @@ html.scorre .compositore .chat{transition:none}
 .pannello .peso-r{grid-template-columns:minmax(0,1fr) minmax(90px,120px) 40px}
 .pannello .peso-r>div{min-width:0}
 .pannello .peso-r input{width:100%;min-width:0}
-#riconoscimenti .stampa img[src$="unimib.png"]{max-height:52px}
+/* «Ne hanno parlato»: celle uguali, logo al centro; 5 in prima fila, 12 sotto in righe piene (6, 4 o 3 per riga) */
+#riconoscimenti .stampa--prima,#riconoscimenti .stampa--altre{display:grid;align-items:center;justify-items:center}
+#riconoscimenti .stampa--prima{grid-template-columns:repeat(5,minmax(0,1fr));gap:24px;padding:32px 0;border-block:1px solid var(--bordo)}
+#riconoscimenti .stampa--prima img{max-height:46px;max-width:min(180px,100%)}
+#riconoscimenti .ric__anche{margin:32px 0 18px;font-size:13px;color:var(--t3)}
+#riconoscimenti .stampa--altre{grid-template-columns:repeat(6,minmax(0,1fr));gap:28px 24px}
+#riconoscimenti .stampa--altre a{opacity:.5}
+#riconoscimenti .stampa--altre a:hover,#riconoscimenti .stampa--altre a:focus-visible{opacity:1}
+#riconoscimenti .stampa--altre img{max-height:24px;max-width:min(130px,100%)}
+#riconoscimenti .stampa--altre img[src$="unimib.png"]{max-height:30px}
+@media (max-width:900px){#riconoscimenti .stampa--altre{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:600px){#riconoscimenti .stampa--prima{grid-template-columns:repeat(2,minmax(0,1fr))}#riconoscimenti .stampa--altre{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* ===== chi conta su un tema ===== */
 .vetrina{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:start;margin-top:8px}
@@ -1905,12 +1916,6 @@ details.come .passi.tutti .call{font-size:12px}
  .persona>.foto{width:72px;height:96px}
 }
 /* «Ne hanno parlato»: nastro che scorre da solo, sfumato ai lati, fermo sotto il mouse (la copia dei loghi la fa home.js) */
-#riconoscimenti .stampa-nastro.scorre{overflow:hidden;margin-top:8px;padding:28px 0;border-block:1px solid var(--bordo);-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
-#riconoscimenti .scorre .stampa{flex-wrap:nowrap;width:max-content;gap:0;animation:stampa-giro 45s linear infinite}
-#riconoscimenti .scorre .stampa li{flex:none;padding-right:80px}
-#riconoscimenti .scorre .stampa img{max-height:48px;max-width:200px}
-#riconoscimenti .scorre:hover .stampa,#riconoscimenti .scorre:focus-within .stampa{animation-play-state:paused}
-@keyframes stampa-giro{to{transform:translateX(-50%)}}
 
 /* ---------- bozza allegata alla chat (sito/js/allegati.js) ---------- */
 .allegato-box{display:flex}
