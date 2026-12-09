@@ -334,10 +334,10 @@ PASSI = [
                                                         segno="camera_documenti_testi"), dopo=["scarica_camera_documenti"], timeout_minuti=60),
     Passo("scarica_camera_dossier", camera_dossier.scarica, timeout_minuti=60, tentativi=1),
     Passo("trasforma_camera_dossier", TrasformaDossier(), dopo=["scarica_camera_dossier"], timeout_minuti=30),
-    Passo("scarica_camera_emendamenti", camera_emendamenti.scarica, dopo=["scarica_camera_atti"], timeout_minuti=90, tentativi=1),
+    Passo("scarica_camera_emendamenti", camera_emendamenti.scarica, dopo_comunque=["scarica_camera_atti"], timeout_minuti=90, tentativi=1),
     Passo("trasforma_camera_emendamenti", Trasforma("camera_emendamenti", camera_emendamenti_t.trasforma, chiavi=r"-eme-ac"),
           dopo=["scarica_camera_emendamenti"], timeout_minuti=30),
-    Passo("scarica_camera_testi", camera_testi.scarica, dopo=["scarica_camera_atti"], timeout_minuti=60, tentativi=1),
+    Passo("scarica_camera_testi", camera_testi.scarica, dopo_comunque=["scarica_camera_atti"], timeout_minuti=60, tentativi=1),
     Passo("trasforma_camera_testi", Trasforma("camera_testi", camera_testi_t.trasforma, chiavi=r"-testo-"), dopo=["scarica_camera_testi"], timeout_minuti=30),
     Passo("scarica_senato_osr", senato_osr.scarica, timeout_minuti=20, tentativi=1),
     Passo("scarica_senato_misto", senato_misto.scarica, timeout_minuti=10, tentativi=1),
@@ -419,9 +419,18 @@ PASSI = [
     Passo("controlla_indice", vettori.passo_controlla_indice, dopo_comunque=["invia_vettori"], timeout_minuti=5, usa_db=True),
 ]
 
+# passi che leggono dallo SPARQL di dati.camera.it (camera_ocd.ENDPOINT); gli altri della Camera vanno sui siti
+PASSI_SPARQL_CAMERA = {"scarica_camera_ocd", "scarica_camera_governo", "scarica_camera_atti", "scarica_camera_bollettino",
+                       "scarica_camera_aic", "scarica_senato_aic"}
+# scarica_camera_voti legge anche lo SPARQL, ma resta fra i passi del sito: se lo SPARQL non risponde prende dal sito
+# (documenti.camera.it) le sedute dopo l'ultima degli open data, e deve poter partire anche quando lo SPARQL è giù
+
 for _p in PASSI:
     if _p.nome.startswith("scarica_camera_") or _p.nome == "scarica_senato_aic":
-        _p.sito = "camera"          # tutti da *.camera.it: dopo un 403 o un 503 la Camera blocca l'IP, gli altri si saltano
+        # tutti da *.camera.it: dopo un 403 o un 503 la Camera blocca l'IP, gli altri passi dello stesso sito si saltano.
+        # Lo SPARQL di dati.camera.it conta come sito a parte: quando è giù (503 dal 7/12/2026, anche da altri IP)
+        # www, documenti, webtv e temi.camera.it rispondono, e i loro passi devono girare lo stesso.
+        _p.sito = "camera_sparql" if _p.nome in PASSI_SPARQL_CAMERA else "camera"
     if _p.nome.startswith(("trasforma_", "controlla_", "carica_")):
         _p.limite_giro = False      # lavoro locale e caricamento: partono anche se i download hanno finito il tempo del giro
     if _p.nome == "scarica_senato_foto":

@@ -144,6 +144,27 @@ class TestGiro(unittest.TestCase):
                 # spento da configurazione
                 self.assertEqual(camera_voti._dal_sito(ctx, lago, 19, indice, {"sito_sedute_avanti": 0}), {})
 
+    def test_sparql_giu_prende_dal_sito(self):
+        """Lo SPARQL della Camera risponde 503 (dicembre 2026): il passo legge dal sito partendo dall'indice di prima."""
+        import json
+        import urllib.error
+        with tempfile.TemporaryDirectory() as tmp:
+            lago = Lago(Path(tmp))
+            indice = [{"seduta": "http://dati.camera.it/ocd/seduta.rdf/s19_746"}]
+            ctx = types.SimpleNamespace(log=lambda *_: None, cartella=Path(tmp),
+                                        config={"fonti": {camera_voti.NOME: {"legislatura": 19}}})
+            giu = urllib.error.HTTPError("https://dati.camera.it/sparql", 503, "Service Unavailable", {}, None)
+            with mock.patch.object(camera_voti, "interroga", side_effect=giu):
+                # senza un indice di prima non c'è da dove partire: l'errore resta
+                with self.assertRaises(urllib.error.HTTPError):
+                    camera_voti.scarica(ctx)
+                lago.salva(camera_voti.NOME, "leg19-voti-indice", camera_voti._comprimi(indice), "", "json.gz")
+                with mock.patch.object(camera_voti, "_dal_sito", return_value={"dal_sito": 2}) as dal_sito:
+                    r = camera_voti.scarica(ctx)
+            self.assertEqual((r["dal_sito"], r["nuove"]), (2, 0))
+            self.assertIn("503", r["avviso"])
+            self.assertEqual(dal_sito.call_args.args[3], indice)
+
 
 if __name__ == "__main__":
     unittest.main()

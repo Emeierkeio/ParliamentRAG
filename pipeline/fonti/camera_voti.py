@@ -143,7 +143,17 @@ def scarica(ctx) -> dict:
     k_indice = f"leg{leg}-voti-indice"
     prima = lago.ultimo(NOME, k_indice)
     vecchio = {r["seduta"]: r for r in leggi(lago.leggi(prima["file"]))} if prima else {}
-    indice = interroga(ENDPOINT, PREFISSI_V + INDICE.replace("{LEG}", leg_uri(leg)), pausa=pausa)
+    try:
+        indice = interroga(ENDPOINT, PREFISSI_V + INDICE.replace("{LEG}", leg_uri(leg)), pausa=pausa)
+    except Exception as e:  # noqa: BLE001
+        if not vecchio:
+            raise
+        # lo SPARQL non risponde (503 dal 7/12/2026): niente open data nuovi, ma le sedute recenti si leggono dal sito
+        # partendo dall'indice del giro prima; diventano open data al primo giro in cui lo SPARQL torna
+        sito = _dal_sito(ctx, lago, leg, list(vecchio.values()), cfg)
+        ctx.log(f"{NOME}: indice degli open data non raggiungibile ({str(e)[:120]}): solo sedute dal sito")
+        return {"sedute": len(vecchio), "nuove": 0, "cambiate": 0, "invariate": 0, "rimandate": 0,
+                "avviso": f"indice delle votazioni non raggiungibile ({str(e)[:120]}): lette solo dal sito", **sito}
     if not indice:
         raise RuntimeError("indice delle votazioni vuoto: l'endpoint della Camera potrebbe avere un problema")
     presenti = set(lago.chiavi(NOME))

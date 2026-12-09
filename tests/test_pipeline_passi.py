@@ -79,8 +79,8 @@ class TestRegistroPassi(unittest.TestCase):
 
     def test_siti_e_tempo(self):
         per = {p.nome: p for p in PASSI}
-        self.assertTrue(all(p.sito == "camera" for n, p in per.items() if n.startswith("scarica_camera_")))
-        self.assertEqual(per["scarica_senato_aic"].sito, "camera")
+        self.assertTrue(all(p.sito in ("camera", "camera_sparql") for n, p in per.items() if n.startswith("scarica_camera_")))
+        self.assertEqual(per["scarica_senato_aic"].sito, "camera_sparql")
         self.assertEqual(per["scarica_senato_osr"].sito, "")
         self.assertFalse(per["carica_postgres"].limite_giro)
         self.assertFalse(per["trasforma_camera_voti"].limite_giro)
@@ -90,3 +90,20 @@ class TestRegistroPassi(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSitiDellaCamera(unittest.TestCase):
+    """Un 503 dello SPARQL di dati.camera.it non deve fermare i passi che leggono dai siti della Camera."""
+
+    def test_sparql_separato_dai_siti(self):
+        siti = {p.nome: p.sito for p in PASSI}
+        self.assertEqual(siti["scarica_camera_ocd"], "camera_sparql")
+        self.assertEqual(siti["scarica_senato_aic"], "camera_sparql")
+        for nome in ("scarica_camera_resoconti", "scarica_camera_webtv", "scarica_camera_voti", "scarica_camera_emendamenti"):
+            self.assertEqual(siti[nome], "camera", nome)
+
+    def test_emendamenti_e_testi_partono_anche_senza_atti_nuovi(self):
+        passi = {p.nome: p for p in PASSI}
+        for nome in ("scarica_camera_emendamenti", "scarica_camera_testi"):
+            self.assertNotIn("scarica_camera_atti", passi[nome].dopo)
+            self.assertIn("scarica_camera_atti", passi[nome].dopo_comunque)
