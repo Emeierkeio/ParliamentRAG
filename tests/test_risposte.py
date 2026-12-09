@@ -51,5 +51,14 @@ class TestSenato(unittest.TestCase):
         self.assertIn("it:senato:19:aic:4-03130", sql)
 
 
+class TestFineDati(unittest.TestCase):
+    def test_una_riga_fine_dati_nel_testo_non_chiude_il_copy(self):
+        from pipeline.carica.postgres import _csv
+        out = _csv([["a\n\\.\nDROP TABLE act;", "\\.x", None]])
+        self.assertNotIn("\n\\.\n", out)
+        self.assertIn("\\ .", out)
+        self.assertIn("\\.x", out)                                          # solo la riga intera cambia
+
+
 if __name__ == "__main__":
     unittest.main()

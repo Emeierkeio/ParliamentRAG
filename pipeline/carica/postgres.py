@@ -18,6 +18,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+import re
 import json
 import os
 import shutil
@@ -134,9 +135,20 @@ def righe_tabelle(righe: list[dict]) -> dict[str, list[list]]:
     return out
 
 
+# psql chiude i dati di un COPY FROM STDIN alla prima riga fatta solo di «\.», anche dentro un campo CSV tra virgolette:
+# il resto verrebbe letto come comandi SQL. Un testo della fonte con una riga così la perde di un carattere, non di più.
+FINE_DATI = re.compile(r"^\\\.(\r?)$", re.M)
+
+
+def _cella(v):
+    if v is None:
+        return ""
+    return FINE_DATI.sub(r"\\ .\1", v) if isinstance(v, str) and "\\." in v else v
+
+
 def _csv(righe: list[list]) -> str:
     buf = io.StringIO()
-    csv.writer(buf, lineterminator="\n").writerows([["" if v is None else v for v in r] for r in righe])
+    csv.writer(buf, lineterminator="\n").writerows([[_cella(v) for v in r] for r in righe])
     return buf.getvalue()
 
 
