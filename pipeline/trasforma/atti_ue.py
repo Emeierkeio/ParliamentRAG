@@ -73,3 +73,52 @@ def trasforma_senato(grezzi: dict[str, list[dict]], leg: int, fonte: dict | None
     return {"nodi": list(nodi.values()), "archi": [], "testi": [],
             "ambito": {"kind": "atti_ue", "chamber": "senato", "legislature": leg, "source_key": fonte.get("chiave"),
                        "source_hash": fonte.get("impronta")}}
+
+
+SEDE_CAMERA = [("per parere di sussidiariet", "subsidiarity"), ("per competenza", "referente"), ("per parere", "opinion")]
+
+
+COMMISSIONI_CAMERA = {"I": "Affari costituzionali", "II": "Giustizia", "III": "Affari esteri e comunitari", "IV": "Difesa", "V": "Bilancio",
+                      "VI": "Finanze", "VII": "Cultura", "VIII": "Ambiente", "IX": "Trasporti", "X": "Attività produttive",
+                      "XI": "Lavoro", "XII": "Affari sociali", "XIII": "Agricoltura", "XIV": "Politiche dell'Unione europea"}
+
+
+def _commissione(t: str) -> str:
+    """«alle Commissioni riunite II COMMISSIONE (GIUSTIZIA)» -> «II Commissione (Giustizia)»."""
+    m = re.search(r"\b([IVX]+)\s+COMMISSIONE\b", t)
+    if not m or m.group(1) not in COMMISSIONI_CAMERA:
+        return re.sub(r"^(?:al(?:la|le|l')?\s+)", "", t).strip()
+    return f"{m.group(1)} Commissione ({COMMISSIONI_CAMERA[m.group(1)]})"
+
+
+def _giorno(t: str | None) -> str | None:
+    """«25/11/2026» -> «2026-11-25»."""
+    m = re.match(r"(\d{2})/(\d{2})/(\d{4})$", t or "")
+    return f"{m.group(3)}-{m.group(2)}-{m.group(1)}" if m else None
+
+
+def trasforma_camera(grezzo: bytes, info: dict) -> dict:
+    """Un atto UE all'esame della Camera (chiave «leg19-ue-COM_2026_502»), con le assegnazioni alle commissioni."""
+    import json
+    v = json.loads(grezzo)
+    leg = int(re.match(r"leg(\d+)-", info["chiave"]).group(1))
+    u = f"it:camera:{leg}:ue:{v['id']}"
+    iniziato, terminato = _giorno(v.get("iniziato")), _giorno(v.get("terminato"))
+    archi = []
+    for a in v.get("assegnazioni") or []:
+        sede = next((s for p, s in SEDE_CAMERA if a.lower().startswith(p)), "opinion")
+        nome = _commissione(re.sub(r"^per (?:parere di sussidiariet\S*|competenza|parere)\s+", "", a, flags=re.I))
+        archi.append({"type": "ASSIGNED", "from": u, "to": nome, "seat": sede, "date": None, "title": nome,
+                      "riunite": "riunite" in a.lower()})
+    esame = "; ".join(filter(None, [f"esame iniziato il {v['iniziato']}" if iniziato else None,
+                                    f"terminato il {v['terminato']}" if terminato else None]))
+    numero = sigla(v.get("sigla") or v["id"].replace("_", " "))
+    nodo = {"label": "Act", "uri": u, "chamber": "camera", "legislature": leg, "number": numero, "kind": "eu_act",
+            "kind_raw": "atto dell'Unione europea all'esame della Camera", "constitutional": False, "initiative": "Unione europea",
+            "title": v.get("titolo"), "date": iniziato, "description": f"{numero}" + (f". Alla Camera: {esame}" if esame else ""),
+            "law_number": None, "law_date": None, "status": v.get("fase"), "status_date": terminato or iniziato,
+            "card_url": v.get("url"), "text_urls": [], "source": "camera_atti_ue", "source_uri": v["id"]}
+    nodo["text"] = " ".join(filter(None, [numero, nodo["description"]]))
+    return {"nodi": [nodo], "archi": archi, "testi": [],
+            "ambito": {"kind": "atto_ue_camera", "chamber": "camera", "legislature": leg, "source_key": info["chiave"],
+                       "source_hash": info.get("impronta")}}

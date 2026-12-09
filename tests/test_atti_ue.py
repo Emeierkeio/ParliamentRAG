@@ -60,5 +60,31 @@ class TestAttiUe(unittest.TestCase):
         self.assertIn("COM(2026) 630", sql)
 
 
+class TestCamera(unittest.TestCase):
+    def test_voce_dell_elenco_e_assegnazioni(self):
+        import json
+        from pipeline.fonti.camera_atti_ue import voci
+        from pipeline.trasforma.atti_ue import trasforma_camera
+        pagina = """<li>
+            <a href="/attivita-parlamentare/atti-documenti-ue-esame/scheda?atto=COM_2026_995" class="link-bullet"><i></i>COM(2026)995</a>
+            <h2 class="titolo">Proposta di DIRETTIVA del Parlamento europeo e del Consiglio</h2>
+            <p><span class="sottotitolo">Fase iter:</span> In corso di esame</p>
+            <p class="sottotitolo">Assegnazioni in Commissioni: </p>
+            <ul class="list-unstyled list-indent">
+              <li>per parere di sussidiariet&#224; alla XIV COMMISSIONE (POLITICHE DELL'UNIONE EUROPEA)</li>
+              <li>per competenza alle Commissioni riunite II COMMISSIONE (GIUSTIZIA)</li>
+              <li>per parere alla XIV COMMISSIONE (POLITICHE DELL'UNIONE EUROPEA)</li>
+            </ul>
+            <p><span class="sottotitolo">Esame iniziato il:</span> 04/11/2026</p></li>"""
+        (v,) = voci(pagina)
+        self.assertEqual((v["id"], v["anno"], v["fase"], v["iniziato"], len(v["assegnazioni"])), ("COM_2026_995", 2026, "In corso di esame", "04/11/2026", 3))
+        r = trasforma_camera(json.dumps(v).encode(), {"chiave": "leg19-ue-COM_2026_995"})
+        a = r["nodi"][0]
+        self.assertEqual((a["uri"], a["number"], a["chamber"], a["date"]), ("it:camera:19:ue:COM_2026_995", "COM(2026) 995", "camera", "2026-11-04"))
+        self.assertEqual([(x["seat"], x["to"]) for x in r["archi"]],
+                         [("subsidiarity", "XIV Commissione (Politiche dell'Unione europea)"), ("referente", "II Commissione (Giustizia)"),
+                          ("opinion", "XIV Commissione (Politiche dell'Unione europea)")])
+
+
 if __name__ == "__main__":
     unittest.main()

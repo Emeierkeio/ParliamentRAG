@@ -420,6 +420,20 @@ def script_atti_ue(righe: list[dict]) -> str:
 
 
 
+
+def script_atto_ue_camera(righe: list[dict]) -> str:
+    """Un atto UE all'esame della Camera, sostituito intero con le assegnazioni alle commissioni."""
+    amb = next(r for r in righe if r["tipo"] == "ambito")
+    n = next(r for r in righe if r["tipo"] == "nodo" and r["label"] == "Act")
+    atto = [[_array(n.get("text_urls")) if c == "text_urls" else amb.get("source_key") if c == "source_key" else n.get(c) for c in ATTI_UE]]
+    assegnazioni = [[a["from"], a["to"], a.get("seat"), a.get("date"), a.get("title")] for a in righe if a["tipo"] == "arco" and a["type"] == "ASSIGNED"]
+    parti = ["BEGIN;", f"DELETE FROM act WHERE uri = {_lit(n['uri'])};",
+             f"COPY act ({', '.join(ATTI_UE)}) FROM STDIN WITH (FORMAT csv, NULL '');\n{_csv(atto)}\\."]
+    if assegnazioni:
+        parti.append(f"COPY act_assignment (act, body, seat, date, title) FROM STDIN WITH (FORMAT csv, NULL '');\n{_csv(assegnazioni)}\\.")
+    return "\n".join(parti + ["COMMIT;"]) + "\n"
+
+
 RISPOSTE = ["act_ref", "chamber", "legislature", "number", "date", "sitting_number", "responder", "responder_person", "text", "url",
             "quotable", "source", "source_key"]
 
@@ -817,7 +831,7 @@ SCRIPT = {"anagrafica": (script_anagrafica, "anagrafiche_e_atti"), "voti": (scri
           "odg": (script_odg, "sedute"), "calendario": (script_calendario, "sedute"), "video": (script_video, "sedute"), "aic": (script_aic, "anagrafiche_e_atti"),
           "corrispondenze": (script_corrispondenze, "anagrafiche_e_atti"), "governo": (script_governo, "anagrafiche_e_atti"),
           "concetti": (script_concetti, "anagrafiche_e_atti"), "atti": (script_atti, "anagrafiche_e_atti"),
-          "atti_governo": (script_atti_governo, "anagrafiche_e_atti"), "atti_ue": (script_atti_ue, "anagrafiche_e_atti"), "risposte": (script_risposte, "anagrafiche_e_atti"), "convocazioni": (script_convocazioni, "sedute")}
+          "atti_governo": (script_atti_governo, "anagrafiche_e_atti"), "atti_ue": (script_atti_ue, "anagrafiche_e_atti"), "risposte": (script_risposte, "anagrafiche_e_atti"), "atto_ue_camera": (script_atto_ue_camera, "anagrafiche_e_atti"), "convocazioni": (script_convocazioni, "sedute")}
 
 
 def leggi_uscita(f: Path) -> list[dict]:

@@ -316,10 +316,9 @@ perche = "Entrano solo i documenti citati da un dibattito o da un voto, non l'el
 area = "Indirizzo e controllo"
 nome = "Atti dell'Unione europea e pareri di sussidiarietà"
 peso = 1
-camera = "manca"
+camera = "fatto"
 senato = "fatto"
-perche_camera = "Non ancora cercati negli open data della Camera."
-fonti = ["senato_atti_ue"]
+fonti = ["senato_atti_ue", "camera_atti_ue"]
 conta = "SELECT count(*) FROM act WHERE chamber = {ramo} AND kind = 'eu_act'"
 
 [[voce]]

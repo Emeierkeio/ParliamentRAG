@@ -12,7 +12,7 @@ from . import documenti, fatti, termini, vettori
 from .carica import postgres
 from .controlli import uscite as controlli_uscite
 from .fonti import eurovoc
-from .fonti import camera_aic, camera_atti, camera_atti_governo, camera_convocazioni, senato_atti_governo, senato_atti_ue, senato_risposte, camera_risposte, senato_convocazioni, senato_odg, senato_stenografici_commissioni, camera_bollettino, camera_calendario, camera_documenti, camera_dossier, camera_emendamenti, camera_governo, camera_ocd, camera_odg, camera_resoconti, camera_stenografici_commissioni, camera_testi, camera_voti, camera_webtv, senato_akn, senato_ddl, senato_esiti, senato_foto, senato_misto, senato_osr, senato_resoconti, senato_voti
+from .fonti import camera_aic, camera_atti, camera_atti_governo, camera_convocazioni, senato_atti_governo, senato_atti_ue, senato_risposte, camera_risposte, camera_atti_ue, senato_convocazioni, senato_odg, senato_stenografici_commissioni, camera_bollettino, camera_calendario, camera_documenti, camera_dossier, camera_emendamenti, camera_governo, camera_ocd, camera_odg, camera_resoconti, camera_stenografici_commissioni, camera_testi, camera_voti, camera_webtv, senato_akn, senato_ddl, senato_esiti, senato_foto, senato_misto, senato_osr, senato_resoconti, senato_voti
 from .lago import Lago
 from .orchestra import Passo
 from .trasforma import camera_anagrafica, camera_resoconto
@@ -364,6 +364,10 @@ PASSI = [
     Passo("trasforma_senato_atti_ue", TrasformaInsieme("senato_atti_ue", {n: "" for n in senato_atti_ue.TIPI}, atti_ue_t.trasforma_senato,
                                                        "atti-ue", "atti_ue"),
           dopo=["scarica_senato_atti_ue"], timeout_minuti=5),
+    # atti dell'Unione europea all'esame della Camera, da europa.camera.it: fase dell'iter e commissioni assegnate
+    Passo("scarica_camera_atti_ue", camera_atti_ue.scarica, timeout_minuti=30, tentativi=1),
+    Passo("trasforma_camera_atti_ue", Trasforma("camera_atti_ue", atti_ue_t.trasforma_camera, chiavi=r"-ue-"),
+          dopo=["scarica_camera_atti_ue"], timeout_minuti=10),
     # risposte scritte del Governo alle interrogazioni: Camera dalla pagina di ogni interrogazione conclusa (le concluse
     # vengono dal database), Senato dai fascicoli PDF di senato.it
     Passo("scarica_camera_risposte", camera_risposte.scarica, timeout_minuti=40, tentativi=1, usa_db=True),
@@ -415,7 +419,7 @@ PASSI = [
                                                           "trasforma_camera_emendamenti", "trasforma_camera_testi",
                                                           "trasforma_senato_osr", "trasforma_senato_voti",
                                                           "trasforma_senato_ddl", "trasforma_senato_aic",
-                                                          "trasforma_camera_atti_governo", "trasforma_senato_atti_governo", "trasforma_senato_atti_ue", "trasforma_camera_risposte", "trasforma_senato_risposte",
+                                                          "trasforma_camera_atti_governo", "trasforma_senato_atti_governo", "trasforma_senato_atti_ue", "trasforma_camera_risposte", "trasforma_senato_risposte", "trasforma_camera_atti_ue",
                                                           "trasforma_camera_convocazioni", "trasforma_senato_convocazioni", "trasforma_senato_odg",
                                                           "trasforma_senato_stenografici_commissioni",
                                                           "trasforma_corrispondenze", "trasforma_senato_resoconti",

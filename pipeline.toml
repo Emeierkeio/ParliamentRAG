@@ -156,6 +156,13 @@ pausa_secondi = 5
 legislatura = 19               # atti dell'Unione europea e risoluzioni delle commissioni, dagli open data del Senato: quattro query
 pausa_secondi = 5
 
+[fonti.camera_atti_ue]
+legislatura = 19               # atti UE all'esame della Camera da europa.camera.it: elenco di tutte le legislature, 10 per pagina
+pausa_secondi = 3.0
+pagine_primo_giro = 150        # la XIX sono circa 500 pagine: il primo caricamento in 3-4 notti
+pagine_nuove = 15              # poi ogni notte le prime pagine (atti nuovi)
+pagine_ricontrollo = 25        # e una finestra che ruota sul resto (la fase dell'esame cambia)
+
 [fonti.camera_risposte]
 legislatura = 19               # pagine delle interrogazioni scritte concluse su documenti.camera.it (circa 2.400 la prima volta)
 pausa_secondi = 1.0

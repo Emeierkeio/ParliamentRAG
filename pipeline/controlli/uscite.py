@@ -98,6 +98,11 @@ def _regole(righe: list[dict]) -> list[str]:
         return errori
     if ambito.get("kind") == "atti_governo":
         return errori + _regole_atti_governo(nodi, [r for r in righe if r["tipo"] == "arco"], ambito)
+    if ambito.get("kind") == "atto_ue_camera":
+        atto = [n for n in nodi if n.get("kind") == "eu_act"]
+        if len(atto) != 1 or not atto[0].get("number") or not atto[0].get("title"):
+            errori.append("atto UE della Camera senza numero o titolo: la pagina ha cambiato forma")
+        return errori
     if ambito.get("kind") == "risposte":
         return errori + _regole_risposte(nodi)
     if ambito.get("kind") == "atti_ue":
