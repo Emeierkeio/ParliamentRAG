@@ -18,7 +18,7 @@ SQL_Q_TITOLO = "to_tsvector('italian', coalesce(a.title, '')) @@ websearch_to_ts
 SQL_Q_TESTO = "to_tsvector('italian', coalesce(a.text, '')) @@ websearch_to_tsquery('italian', %(q)s)"
 # il testo delle risposte scritte del Governo: una ricerca per parole trova anche l'interrogazione a cui rispondono
 SQL_Q_RISPOSTA = ("EXISTS (SELECT 1 FROM act_answer r WHERE r.act = a.uri "
-                  "AND to_tsvector('italian', r.text) @@ websearch_to_tsquery('italian', %(q)s))")
+                  "AND to_tsvector('italian', coalesce(r.responder, '') || ' ' || r.text) @@ websearch_to_tsquery('italian', %(q)s))")
 SQL_SOPRANNOME = "(a.uri = ANY(%(sopr)s::text[]) OR a.title ~ %(sopr_tit)s::text)"      # soprannomi.py
 
 # «AC 1695», «A.C. 1695», «C. 1917-B», «S. 1353», «A.S. 1689/I», «ddl S. 1353», «pdl n. 1695»: il numero e, se c'è, il ramo

@@ -886,3 +886,5 @@ CREATE INDEX IF NOT EXISTS act_answer_act ON act_answer (act);
 CREATE INDEX IF NOT EXISTS act_answer_ref ON act_answer (act_ref);
 CREATE INDEX IF NOT EXISTS act_answer_key ON act_answer (source_key);
 CREATE INDEX IF NOT EXISTS act_answer_fts ON act_answer USING gin (to_tsvector('italian', text));
+-- la ricerca per parole guarda anche chi risponde («Crosetto»): stessa espressione di SQL_Q_RISPOSTA in api/strumenti/atti.py
+CREATE INDEX IF NOT EXISTS act_answer_chi_fts ON act_answer USING gin (to_tsvector('italian', coalesce(responder, '') || ' ' || text));
