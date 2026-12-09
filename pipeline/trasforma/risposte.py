@@ -47,7 +47,7 @@ def risposte_camera(pagina: str, numero: str, leg: int, url: str | None = None) 
             continue
         ruolo = re.sub(r"^(Il|La)\s+", "", _pulito(chi.group(1))) if chi else None
         nome = _pulito(chi.group(3)) if chi and chi.group(3) else None
-        out.append({"act": uri_aic("camera", leg, numero), "chamber": "camera", "legislature": leg, "number": numero.replace("/", "-"),
+        out.append({"uri": f"{uri_aic('camera', leg, numero)}:risposta:{len(out) + 1}", "act": uri_aic("camera", leg, numero), "chamber": "camera", "legislature": leg, "number": numero.replace("/", "-"),
                     "date": data, "sitting_number": int(seduta.group(1)) if seduta else None,
                     "responder": ", ".join(filter(None, [nome, ruolo])) or None,
                     "responder_person": f"http://dati.camera.it/ocd/persona.rdf/p{chi.group(2)}" if chi and chi.group(2) else None,
@@ -70,6 +70,11 @@ NUMERO = re.compile(r"\(\s*([34])\s*-\s*(\d{5})\s*\)")
 DATA = re.compile(r"\((\d{1,2}°?\s+\w+\s+\d{4})\)")
 
 
+def _riunisci(t: str) -> str:
+    """Le parole spezzate a fine riga nel PDF: «sot- tosegretario» -> «sottosegretario» (non «baby-sitting»)."""
+    return re.sub(r"(\w)- ([a-zàèéìòù])", r"\1\2", " ".join(t.split()))
+
+
 def risposte_senato_testo(testo: str, leg: int, fascicolo: str, url: str | None = None) -> list[dict]:
     testo = TESTATA.sub("\n", testo)
     parti = re.split(r"\n\s*_{5,}\s*\n", testo)
@@ -78,7 +83,7 @@ def risposte_senato_testo(testo: str, leg: int, fascicolo: str, url: str | None 
            for m in re.finditer(r"\(\s*([34])\s*-\s*(\d{5})\s*\)\s*\(risp\.\s*([^)]*)\)", indice)}
     out = []
     for p in parti[1:]:
-        r = re.search(r"\n\s*RISPOSTA\s*\.\s*-\s*\n", p)
+        r = re.search(r"\n\s*RISPOSTA\s*\.\s*[-–—]\s*", p)          # il testo può cominciare sulla stessa riga
         numeri = NUMERO.findall(p[:r.start()]) if r else []
         if not r or not numeri:
             continue
@@ -92,10 +97,11 @@ def risposte_senato_testo(testo: str, leg: int, fascicolo: str, url: str | None 
             if re.match(r"^(Il|La)\s+(Ministr|Vice|Sottosegretari|Presidente)", righe[i]):
                 firma, righe = " ".join(righe[i:]), righe[:i]
                 break
-        out.append({"act": uri_aic("senato", leg, numero), "chamber": "senato", "legislature": leg, "number": numero,
+        chi_risponde = chi.get(numero) or firma
+        out.append({"uri": f"{uri_aic('senato', leg, numero)}:risposta:{fascicolo}", "act": uri_aic("senato", leg, numero), "chamber": "senato", "legislature": leg, "number": numero,
                     "date": giorno(date[-1]) if date else None, "sitting_number": None,
-                    "responder": chi.get(numero) or firma, "responder_person": None,
-                    "text": " ".join(" ".join(righe).split()), "url": url, "quotable": False, "source": "senato_risposte",
+                    "responder": _riunisci(chi_risponde) if chi_risponde else None, "responder_person": None,
+                    "text": _riunisci(" ".join(righe)), "url": url, "quotable": False, "source": "senato_risposte",
                     "fascicolo": fascicolo})
     return out
 

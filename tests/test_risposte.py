@@ -46,6 +46,9 @@ class TestSenato(unittest.TestCase):
     def test_controlli_e_caricamento(self):
         nodi = [{"label": "Answer", **x} for x in self.r.values()]
         self.assertEqual(_regole_risposte(nodi), [])
+        from pipeline.controlli.uscite import _regole as controlla_righe
+        self.assertEqual(controlla_righe([{"tipo": "ambito", "kind": "risposte", "chamber": "senato", "source_key": "k"}]
+                                         + [{"tipo": "nodo", **n} for n in nodi]), [])            # più risposte: uri diversi
         sql = script_risposte([{"tipo": "ambito", "kind": "risposte", "source_key": "leg19-fascicolo-161"}] + [{"tipo": "nodo", **n} for n in nodi])
         self.assertIn("source_key = 'leg19-fascicolo-161'", sql)
         self.assertIn("it:senato:19:aic:4-03130", sql)
