@@ -98,6 +98,8 @@ def _regole(righe: list[dict]) -> list[str]:
         return errori
     if ambito.get("kind") == "atti_governo":
         return errori + _regole_atti_governo(nodi, [r for r in righe if r["tipo"] == "arco"], ambito)
+    if ambito.get("kind") == "risposte":
+        return errori + _regole_risposte(nodi)
     if ambito.get("kind") == "atti_ue":
         return errori + _regole_atti_ue(nodi)
     if ambito.get("kind") == "voti":
@@ -283,6 +285,17 @@ def _regole_atti_ue(nodi: list[dict]) -> list[str]:
     senza = [n["uri"] for n in nodi if not n.get("number") or not n.get("title") or n.get("kind") not in ("eu_act", "eu_resolution")]
     if senza:
         errori.append(f"{len(senza)} atti senza numero o titolo: {senza[:3]}")
+    return errori
+
+
+
+def _regole_risposte(nodi: list[dict]) -> list[str]:
+    """Una pagina della Camera può non avere risposte (interrogazione ritirata o trasformata); un fascicolo del Senato no."""
+    errori = []
+    if any(not n.get("act") or not n.get("number") or len(n.get("text") or "") < 40 for n in nodi):
+        errori.append("risposta senza interrogazione o con un testo troppo corto")
+    if any(n.get("chamber") == "camera" and not n.get("date") for n in nodi):
+        errori.append("risposta della Camera senza data: la pagina ha cambiato forma")
     return errori
 
 

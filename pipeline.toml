@@ -156,6 +156,18 @@ pausa_secondi = 5
 legislatura = 19               # atti dell'Unione europea e risoluzioni delle commissioni, dagli open data del Senato: quattro query
 pausa_secondi = 5
 
+[fonti.camera_risposte]
+legislatura = 19               # pagine delle interrogazioni scritte concluse su documenti.camera.it (circa 2.400 la prima volta)
+pausa_secondi = 1.0
+massimo_per_giro = 800
+ricontrolla_giorni = 14        # la risposta arriva in allegato B qualche giorno dopo la chiusura
+
+[fonti.senato_risposte]
+legislatura = 19               # fascicoli PDF delle risposte scritte su senato.it (circa 160 nella XIX), con il browser
+pausa_secondi = 10
+massimo_richieste = 50
+massimo_file_per_giro = 40
+
 [fonti.camera_convocazioni]
 legislatura = 19               # convocazioni delle 14 commissioni permanenti, da oggi in poi: circa 60 richieste per notte
 pausa_secondi = 1.0

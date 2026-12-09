@@ -251,6 +251,17 @@ class AmendmentCounts(BaseModel):
     by_outcome: dict[str, int]
 
 
+class Answer(BaseModel):
+    """Risposta scritta del Governo a un'interrogazione. `quotable` falso: testo estratto da un PDF (Senato), da
+    riassumere con il link e non da citare tra virgolette."""
+    date: dt.date | None = None
+    sitting_number: int | None = None          # Camera: la seduta nel cui allegato B è pubblicata
+    responder: str | None = None               # chi risponde: «Carlo Nordio, Ministro della giustizia»
+    text: str
+    url: str | None = None
+    quotable: bool
+
+
 class Assignment(BaseModel):
     """Assegnazione di un atto a una commissione. Per gli atti del Governo e le nomine sottoposti a parere: il termine,
     la norma che chiede il parere, il parere espresso e la sua data."""
@@ -285,6 +296,7 @@ class Act(ActBrief):
     versions: list[TextVersion] = []
     joined: list[ActRef] = []
     votes: list[VoteBrief] = []
+    answers: list[Answer] = []                 # risposte scritte del Governo (interrogazioni)
     amendments: AmendmentCounts
 
 

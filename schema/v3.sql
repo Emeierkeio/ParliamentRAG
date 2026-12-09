@@ -871,3 +871,18 @@ CREATE TABLE IF NOT EXISTS vector_batch (           -- i lavori della Batch API 
   tokens bigint,
   error text
 );
+
+-- risposte scritte del Governo alle interrogazioni (ANSWERED): Camera dalla pagina dell'atto (HTML, si cita), Senato dai
+-- fascicoli PDF (quotable falso: si legge, non si cita). `act` si lega al caricamento, dall'uri dell'interrogazione.
+CREATE TABLE IF NOT EXISTS act_answer (
+  act_ref text NOT NULL,                            -- uri dell'interrogazione come lo scrive la fonte (it:camera:19:aic:4-08128)
+  act text REFERENCES act (uri) ON DELETE SET NULL,
+  chamber text NOT NULL, legislature int NOT NULL, number text NOT NULL,
+  date date, sitting_number int, responder text, responder_person text,
+  text text NOT NULL, url text, quotable boolean NOT NULL,
+  source text NOT NULL, source_key text NOT NULL
+);
+CREATE INDEX IF NOT EXISTS act_answer_act ON act_answer (act);
+CREATE INDEX IF NOT EXISTS act_answer_ref ON act_answer (act_ref);
+CREATE INDEX IF NOT EXISTS act_answer_key ON act_answer (source_key);
+CREATE INDEX IF NOT EXISTS act_answer_fts ON act_answer USING gin (to_tsvector('italian', text));

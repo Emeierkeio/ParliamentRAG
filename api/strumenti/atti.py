@@ -7,7 +7,7 @@ import re
 
 import psycopg
 
-from ..modelli import Act, ActBrief, ActRef, Amendment, AmendmentCounts, Assignment, Rapporteur, Signer, Sponsor, Step, TextVersion
+from ..modelli import Act, ActBrief, ActRef, Amendment, AmendmentCounts, Answer, Assignment, Rapporteur, Signer, Sponsor, Step, TextVersion
 from .comune import LEGISLATURA, brevi, parametri_soprannomi, stessa_persona
 from .conti import INIZIATIVE, SQL_INIZIATIVA
 from .voti import SQL_VOTO_BREVE, voto_breve
@@ -16,6 +16,9 @@ CAMPI_BREVI = "a.uri, a.chamber, a.legislature, a.number, a.kind, a.title, a.dat
 # le espressioni sono quelle degli indici act_fts e act_text_fts: se cambiano, Postgres legge tutta la tabella
 SQL_Q_TITOLO = "to_tsvector('italian', coalesce(a.title, '')) @@ websearch_to_tsquery('italian', %(q)s)"
 SQL_Q_TESTO = "to_tsvector('italian', coalesce(a.text, '')) @@ websearch_to_tsquery('italian', %(q)s)"
+# il testo delle risposte scritte del Governo: una ricerca per parole trova anche l'interrogazione a cui rispondono
+SQL_Q_RISPOSTA = ("EXISTS (SELECT 1 FROM act_answer r WHERE r.act = a.uri "
+                  "AND to_tsvector('italian', r.text) @@ websearch_to_tsquery('italian', %(q)s))")
 SQL_SOPRANNOME = "(a.uri = ANY(%(sopr)s::text[]) OR a.title ~ %(sopr_tit)s::text)"      # soprannomi.py
 
 # «AC 1695», «A.C. 1695», «C. 1917-B», «S. 1353», «A.S. 1689/I», «ddl S. 1353», «pdl n. 1695»: il numero e, se c'è, il ramo
@@ -59,6 +62,11 @@ def ha_pareri(c: psycopg.Connection) -> bool:
                              WHERE table_schema = 'public' AND table_name = 'act_assignment' AND column_name = 'deadline') AS c""").fetchone()["c"])
 
 
+def ha_risposte(c: psycopg.Connection) -> bool:
+    """La tabella delle risposte nasce con lo schema nuovo: finché non c'è, ricerca e scheda restano come prima."""
+    return bool(c.execute("SELECT to_regclass('public.act_answer') IS NOT NULL AS c").fetchone()["c"])
+
+
 def cerca_atti(c: psycopg.Connection, q: str | None = None, chamber: str | None = None, kind: str | None = None,
                number: str | None = None, signer: str | None = None, limit: int = 50, offset: int = 0,
                initiative: str | None = None) -> tuple[int, list[ActBrief]]:
@@ -72,10 +80,11 @@ def cerca_atti(c: psycopg.Connection, q: str | None = None, chamber: str | None 
         number, ramo = numero_e_ramo(number)
         chamber = chamber or ramo
     ini = initiative.strip().lower() if initiative else None
+    risposta = f" OR {SQL_Q_RISPOSTA}" if q and ha_risposte(c) else ""
     categoria, testo = (ini, None) if ini in INIZIATIVE else (None, initiative)
     filtro = f"""a.legislature = %(leg)s AND (%(ramo)s::text IS NULL OR a.chamber = %(ramo)s) AND (%(tipo)s::text IS NULL OR a.kind = %(tipo)s)
         AND (%(num)s::text IS NULL OR a.number = %(num)s OR replace(a.number, '/', '-') = %(num)s)
-        AND (%(q)s::text IS NULL OR {SQL_Q_TITOLO} OR {SQL_Q_TESTO} OR {SQL_SOPRANNOME})
+        AND (%(q)s::text IS NULL OR {SQL_Q_TITOLO} OR {SQL_Q_TESTO} OR {SQL_SOPRANNOME}{risposta})
         AND (%(firm)s::text[] IS NULL OR EXISTS (SELECT 1 FROM act_sponsor s WHERE s.act = a.uri AND s.person = ANY(%(firm)s)))
         AND (%(ini)s::text IS NULL OR ({SQL_INIZIATIVA}) = %(ini)s)
         AND (%(ini_testo)s::text IS NULL OR a.initiative ILIKE '%%' || %(ini_testo)s || '%%')"""
@@ -119,8 +128,10 @@ def atto(c: psycopg.Connection, uri: str) -> Act | None:
         "SELECT j.main_act, m.title FROM act_joint j LEFT JOIN act m ON m.uri = j.main_act WHERE j.act = %s", (uri,))]
     voti = [voto_breve(v) for v in c.execute(SQL_VOTO_BREVE + " JOIN vote_act x ON x.vote = v.uri WHERE x.act = %s ORDER BY v.date, v.number", (uri,))]
     esiti = c.execute("SELECT coalesce(outcome, 'non indicato') AS esito, count(*) AS n FROM amendment WHERE act = %s GROUP BY 1", (uri,)).fetchall()
+    risposte = [Answer(**r) for r in c.execute("""SELECT date, sitting_number, responder, text, url, quotable FROM act_answer
+                                                  WHERE act = %s ORDER BY date NULLS LAST""", (uri,))] if ha_risposte(c) else []
     return Act(**{k: a[k] for k in Act.model_fields if k in a and a[k] is not None}, sponsors=firmatari, assignments=assegnazioni,
-               rapporteurs=relatori, steps=passi, versions=versioni, joined=abbinati, votes=voti,
+               rapporteurs=relatori, steps=passi, versions=versioni, joined=abbinati, votes=voti, answers=risposte,
                amendments=AmendmentCounts(total=sum(e["n"] for e in esiti), by_outcome={e["esito"]: e["n"] for e in esiti}))
 
 

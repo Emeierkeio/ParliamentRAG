@@ -521,7 +521,8 @@ STRUMENTI: list[Strumento] = [
               "scegliere l'atto giusto; fra più atti sullo stesso tema, il più recente è il primo dell'elenco.",
               CercaAtti, lambda c, p: atti.cerca_atti(c, p.q, p.chamber, p.kind, p.number, p.signer, p.limit, p.offset, p.initiative)),
     Strumento("atto", "Un atto: firmatari, commissioni a cui è assegnato (assignments: sede, data e, per gli atti del Governo e le "
-              "nomine, termine del parere e parere espresso), relatori, iter, testi con il numero di articoli, votazioni, emendamenti per esito.",
+              "nomine, termine del parere e parere espresso), relatori, iter, testi con il numero di articoli, votazioni, emendamenti per esito; "
+              "per le interrogazioni, le risposte scritte del Governo (answers: data, chi risponde, testo).",
               Uri, lambda c, p: atti.atto(c, p.uri)),
     Strumento("articolo", "Il testo di un articolo di una versione dell'atto (presentato, della commissione, approvato), o l'elenco degli articoli.",
               Articolo, lambda c, p: atti.articolo(c, p.code, p.number)),

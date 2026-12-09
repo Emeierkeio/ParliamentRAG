@@ -279,9 +279,10 @@ conta = "SELECT count(*) FROM act WHERE chamber = {ramo} AND source_key LIKE '%-
 area = "Indirizzo e controllo"
 nome = "Risposte del Governo alle interrogazioni"
 peso = 2
-camera = "manca"
-senato = "manca"
-perche = "Negli open data della Camera si fermano al 2012: stanno nell'allegato del resoconto, da leggere da lì."
+camera = "fatto"
+senato = "fatto"
+fonti = ["camera_risposte", "senato_risposte"]
+conta = "SELECT count(*) FROM act_answer WHERE chamber = {ramo}"
 
 [[voce]]
 area = "Indirizzo e controllo"

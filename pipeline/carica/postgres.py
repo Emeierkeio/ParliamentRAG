@@ -407,6 +407,27 @@ def script_atti_ue(righe: list[dict]) -> str:
                       f"COPY act ({', '.join(ATTI_UE)}) FROM STDIN WITH (FORMAT csv, NULL '');\n{_csv(atti)}\\.", "COMMIT;"]) + "\n"
 
 
+
+RISPOSTE = ["act_ref", "chamber", "legislature", "number", "date", "sitting_number", "responder", "responder_person", "text", "url",
+            "quotable", "source", "source_key"]
+
+
+def script_risposte(righe: list[dict]) -> str:
+    """Le risposte di un file (una pagina della Camera, un fascicolo del Senato), sostituite intere; poi si legano
+    all'interrogazione (anche quelle caricate prima che l'interrogazione ci fosse)."""
+    amb = next(r for r in righe if r["tipo"] == "ambito")
+    nodi = [r for r in righe if r["tipo"] == "nodo" and r["label"] == "Answer"]
+    dati = [[n.get("act") if c == "act_ref" else amb["source_key"] if c == "source_key" else n.get(c) for c in RISPOSTE] for n in nodi]
+    parti = ["BEGIN;", f"DELETE FROM act_answer WHERE source_key = {_lit(amb['source_key'])};"]
+    if dati:
+        parti.append(f"COPY act_answer ({', '.join(RISPOSTE)}) FROM STDIN WITH (FORMAT csv, NULL '');\n{_csv(dati)}\\.")
+    parti += ["UPDATE act_answer x SET act = a.uri FROM act a WHERE x.act IS NULL AND a.uri = x.act_ref;",
+              "UPDATE act_answer x SET responder_person = NULL WHERE x.responder_person IS NOT NULL "
+              "AND NOT EXISTS (SELECT 1 FROM person p WHERE p.uri = x.responder_person);",
+              "COMMIT;"]
+    return "\n".join(parti) + "\n"
+
+
 GOVERNO = {
     "government": ["uri", "name", "start_date", "end_date", "legislature", "source", "source_uri"],
     "ministry": ["uri", "government", "name", "portfolio", "source", "source_uri"],
@@ -784,7 +805,7 @@ SCRIPT = {"anagrafica": (script_anagrafica, "anagrafiche_e_atti"), "voti": (scri
           "odg": (script_odg, "sedute"), "calendario": (script_calendario, "sedute"), "video": (script_video, "sedute"), "aic": (script_aic, "anagrafiche_e_atti"),
           "corrispondenze": (script_corrispondenze, "anagrafiche_e_atti"), "governo": (script_governo, "anagrafiche_e_atti"),
           "concetti": (script_concetti, "anagrafiche_e_atti"), "atti": (script_atti, "anagrafiche_e_atti"),
-          "atti_governo": (script_atti_governo, "anagrafiche_e_atti"), "atti_ue": (script_atti_ue, "anagrafiche_e_atti"), "convocazioni": (script_convocazioni, "sedute")}
+          "atti_governo": (script_atti_governo, "anagrafiche_e_atti"), "atti_ue": (script_atti_ue, "anagrafiche_e_atti"), "risposte": (script_risposte, "anagrafiche_e_atti"), "convocazioni": (script_convocazioni, "sedute")}
 
 
 def leggi_uscita(f: Path) -> list[dict]:
