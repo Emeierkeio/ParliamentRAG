@@ -9,7 +9,8 @@ spazio_minimo_gb = 5          # meno spazio libero di così sul disco dei dati: 
 tempo_minuti = 150            # tempo del caricamento in Postgres: finito questo si ferma fra un file e l'altro e riprende al giro dopo
 
 [senato]
-massimo_richieste_giro = 350  # pagine di senato.it in un giro, sommate fra i passi (esiti, Misto, foto): il sito blocca l'IP dopo ~400
+massimo_richieste_giro = 600  # pagine di senato.it in un giro, sommate fra i passi (esiti, Misto, foto). Il blocco dipende dal ritmo
+                              # (una ogni 1,5 s: blocco dopo ~400), non dal totale: l'11/11/2026 937 pagine a una ogni 11 s, nessun blocco
 
 [vettori]
 dollari_per_notte = 5         # tetto della Batch API di OpenAI per i vettori in 24 ore (stima dai caratteri)
@@ -125,8 +126,8 @@ file_import = "dati/import/senato_misto_storica.html"   # pagina salvata a mano 
 [fonti.senato_esiti]
 legislatura = 19
 file_import = "dati/import/senato_esiti.csv"   # base: esiti estratti l'8/10/2026 dalle schede dei ddl su senato.it (relativa alla radice del repo)
-massimo_richieste = 150       # pagine di senato.it per giro: il sito blocca l'IP dopo ~400 richieste ravvicinate
-pausa_secondi = 3
+massimo_richieste = 350       # pagine di senato.it per giro, a una ogni 10 secondi (il ritmo provato senza blocchi): circa un'ora
+pausa_secondi = 10
 giorni_ricontrollo = 7        # le letture in esame in commissione si ricontrollano dopo una settimana
 
 [fonti.senato_foto]

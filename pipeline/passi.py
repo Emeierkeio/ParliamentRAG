@@ -387,7 +387,7 @@ PASSI = [
           dopo=["scarica_senato_akn"], timeout_minuti=60),
     Passo("trasforma_senato_testi", Trasforma("senato_akn", senato_testi.trasforma, chiavi=r"-senato-testo-", segno="senato_akn_testi"),
           dopo=["scarica_senato_akn"], timeout_minuti=60),
-    Passo("scarica_senato_esiti", senato_esiti.scarica, dopo=["scarica_senato_ddl"], timeout_minuti=20, tentativi=1),
+    Passo("scarica_senato_esiti", senato_esiti.scarica, dopo=["scarica_senato_ddl"], timeout_minuti=70, tentativi=1),
     # senza gli esiti di stanotte valgono quelli già nel lago
     Passo("trasforma_senato_emendamenti", TrasformaEmendamentiSenato(), dopo=["scarica_senato_akn"], dopo_comunque=["scarica_senato_esiti"], timeout_minuti=60),
     Passo("scarica_senato_voti", senato_voti.scarica, timeout_minuti=60, tentativi=1),
