@@ -161,8 +161,10 @@ class CercaAtti(Parametri):
     chamber: Ramo | None = None
     kind: str | None = Field(None, description="bill, written_question, oral_question, interpellation, motion, resolution, agenda_order, "
                              "government_act (atti del Governo sottoposti a parere: schemi di decreto legislativo, regolamenti, "
-                             "decreti ministeriali), appointment (proposte di nomina sottoposte a parere)…")
-    number: str | None = Field(None, max_length=40, description="numero dell'atto: 1695, 5-04321, «AC 1695», «S. 1353»")
+                             "decreti ministeriali), appointment (proposte di nomina sottoposte a parere), eu_act (atti dell'Unione europea "
+                             "trasmessi al Senato: COM, JOIN…), eu_resolution (risoluzioni delle commissioni del Senato sugli atti UE, "
+                             "anche sulla sussidiarietà)…")
+    number: str | None = Field(None, max_length=40, description="numero dell'atto: 1695, 5-04321, «AC 1695», «S. 1353», «COM(2026) 630»")
     signer: str | None = Field(None, description="uri di un firmatario")
     initiative: str | None = Iniziativa
     limit: int = Field(20, ge=1, le=100)
@@ -511,7 +513,8 @@ STRUMENTI: list[Strumento] = [
               "Un gruppo con split vero si è diviso: dillo con i numeri di ogni scelta, mai una posizione unica.",
               Votazione, _votazione),
     Strumento("cerca_atti", "Progetti di legge, interrogazioni, mozioni, atti del Governo sottoposti a parere (schemi di decreto "
-              "legislativo: kind government_act), nomine (appointment) e altri atti per parole del titolo o del testo, numero, tipo, firmatario o "
+              "legislativo: kind government_act), nomine (appointment), atti dell'Unione europea (eu_act) con le risoluzioni del Senato "
+              "(eu_resolution) e altri atti per parole del titolo o del testo, numero, tipo, firmatario o "
               "iniziativa (governo, parlamentare, regione, CNEL, popolare, o il presentatore: «Regione Toscana»). Il titolo di "
               "interrogazioni, interpellanze, mozioni, risoluzioni e ordini del giorno è solo l'intestazione: l'argomento sta in "
               "subject (destinatari e prime righe) e, cercando per parole, in excerpt (il passaggio dove compaiono). Leggili per "

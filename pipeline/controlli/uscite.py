@@ -98,6 +98,8 @@ def _regole(righe: list[dict]) -> list[str]:
         return errori
     if ambito.get("kind") == "atti_governo":
         return errori + _regole_atti_governo(nodi, [r for r in righe if r["tipo"] == "arco"], ambito)
+    if ambito.get("kind") == "atti_ue":
+        return errori + _regole_atti_ue(nodi)
     if ambito.get("kind") == "voti":
         return errori + _regole_voti(nodi, [r for r in righe if r["tipo"] == "arco"])
     if ambito.get("kind") == "concetti":
@@ -268,6 +270,20 @@ def _regole_atti_governo(nodi: list[dict], archi: list[dict], ambito: dict) -> l
     if ambito.get("chamber") == "camera" and len({a["from"] for a in archi}) < 0.9 * len(nodi):
         errori.append(f"assegnazioni per {len({a['from'] for a in archi})} atti su {len(nodi)}")
     return errori[:10]
+
+
+
+def _regole_atti_ue(nodi: list[dict]) -> list[str]:
+    errori = []
+    atti = [n for n in nodi if n.get("kind") == "eu_act"]
+    if len(atti) < 500:
+        errori.append(f"solo {len(atti)} atti dell'Unione europea: la fonte è cambiata o è arrivata a metà")
+    if len({n["uri"] for n in nodi}) != len(nodi):
+        errori.append("atti dell'Unione europea ripetuti")
+    senza = [n["uri"] for n in nodi if not n.get("number") or not n.get("title") or n.get("kind") not in ("eu_act", "eu_resolution")]
+    if senza:
+        errori.append(f"{len(senza)} atti senza numero o titolo: {senza[:3]}")
+    return errori
 
 
 ESITI = {"favor", "against", "abstain", "absent", "mission", "chair", "voted", "present_not_voting"}

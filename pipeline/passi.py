@@ -12,7 +12,7 @@ from . import documenti, fatti, termini, vettori
 from .carica import postgres
 from .controlli import uscite as controlli_uscite
 from .fonti import eurovoc
-from .fonti import camera_aic, camera_atti, camera_atti_governo, camera_convocazioni, senato_atti_governo, senato_convocazioni, senato_odg, senato_stenografici_commissioni, camera_bollettino, camera_calendario, camera_documenti, camera_dossier, camera_emendamenti, camera_governo, camera_ocd, camera_odg, camera_resoconti, camera_stenografici_commissioni, camera_testi, camera_voti, camera_webtv, senato_akn, senato_ddl, senato_esiti, senato_foto, senato_misto, senato_osr, senato_resoconti, senato_voti
+from .fonti import camera_aic, camera_atti, camera_atti_governo, camera_convocazioni, senato_atti_governo, senato_atti_ue, senato_convocazioni, senato_odg, senato_stenografici_commissioni, camera_bollettino, camera_calendario, camera_documenti, camera_dossier, camera_emendamenti, camera_governo, camera_ocd, camera_odg, camera_resoconti, camera_stenografici_commissioni, camera_testi, camera_voti, camera_webtv, senato_akn, senato_ddl, senato_esiti, senato_foto, senato_misto, senato_osr, senato_resoconti, senato_voti
 from .lago import Lago
 from .orchestra import Passo
 from .trasforma import camera_anagrafica, camera_resoconto
@@ -32,6 +32,7 @@ from .trasforma import camera_stenografico_commissione
 from .trasforma import camera_testi as camera_testi_t
 from .trasforma import corrispondenze, senato_anagrafica
 from .trasforma import atti_governo as atti_governo_t
+from .trasforma import atti_ue as atti_ue_t
 from .trasforma import convocazioni as convocazioni_t
 from .trasforma import senato_ddl as senato_ddl_t
 from .trasforma import senato_odg as senato_odg_t
@@ -357,6 +358,11 @@ PASSI = [
     Passo("trasforma_senato_atti_governo", TrasformaInsieme("senato_atti_governo", {"atti": "", "nomine": ""}, atti_governo_t.trasforma_senato,
                                                             "atti-governo", "atti_governo"),
           dopo=["scarica_senato_atti_governo"], timeout_minuti=5),
+    # atti dell'Unione europea e risoluzioni delle commissioni, dagli open data del Senato (non tocca senato.it)
+    Passo("scarica_senato_atti_ue", senato_atti_ue.scarica, timeout_minuti=10, tentativi=1),
+    Passo("trasforma_senato_atti_ue", TrasformaInsieme("senato_atti_ue", {n: "" for n in senato_atti_ue.TIPI}, atti_ue_t.trasforma_senato,
+                                                       "atti-ue", "atti_ue"),
+          dopo=["scarica_senato_atti_ue"], timeout_minuti=5),
     # convocazioni delle commissioni permanenti: da oggi in poi alla Camera, la settimana in corso al Senato
     Passo("scarica_camera_convocazioni", camera_convocazioni.scarica, timeout_minuti=20, tentativi=1),
     Passo("trasforma_camera_convocazioni", Trasforma("camera_convocazioni", convocazioni_t.trasforma_camera, chiavi=r"-conv-\d+-\d{8}$"),
@@ -400,7 +406,7 @@ PASSI = [
                                                           "trasforma_camera_emendamenti", "trasforma_camera_testi",
                                                           "trasforma_senato_osr", "trasforma_senato_voti",
                                                           "trasforma_senato_ddl", "trasforma_senato_aic",
-                                                          "trasforma_camera_atti_governo", "trasforma_senato_atti_governo",
+                                                          "trasforma_camera_atti_governo", "trasforma_senato_atti_governo", "trasforma_senato_atti_ue",
                                                           "trasforma_camera_convocazioni", "trasforma_senato_convocazioni", "trasforma_senato_odg",
                                                           "trasforma_senato_stenografici_commissioni",
                                                           "trasforma_corrispondenze", "trasforma_senato_resoconti",

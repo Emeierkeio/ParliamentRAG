@@ -151,6 +151,10 @@ legislatura = 19               # atti del Governo e nomine sottoposti a parere: 
 legislatura = 19               # gli stessi atti dagli open data del Senato (non tocca senato.it): due query
 pausa_secondi = 5
 
+[fonti.senato_atti_ue]
+legislatura = 19               # atti dell'Unione europea e risoluzioni delle commissioni, dagli open data del Senato: quattro query
+pausa_secondi = 5
+
 [fonti.camera_convocazioni]
 legislatura = 19               # convocazioni delle 14 commissioni permanenti, da oggi in poi: circa 60 richieste per notte
 pausa_secondi = 1.0
