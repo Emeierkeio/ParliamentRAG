@@ -16,9 +16,10 @@ CAMPI_BREVI = "a.uri, a.chamber, a.legislature, a.number, a.kind, a.title, a.dat
 # le espressioni sono quelle degli indici act_fts e act_text_fts: se cambiano, Postgres legge tutta la tabella
 SQL_Q_TITOLO = "to_tsvector('italian', coalesce(a.title, '')) @@ websearch_to_tsquery('italian', %(q)s)"
 SQL_Q_TESTO = "to_tsvector('italian', coalesce(a.text, '')) @@ websearch_to_tsquery('italian', %(q)s)"
-# il testo delle risposte scritte del Governo: una ricerca per parole trova anche l'interrogazione a cui rispondono
-SQL_Q_RISPOSTA = ("EXISTS (SELECT 1 FROM act_answer r WHERE r.act = a.uri "
-                  "AND to_tsvector('italian', coalesce(r.responder, '') || ' ' || r.text) @@ websearch_to_tsquery('italian', %(q)s))")
+# il testo delle risposte scritte del Governo (indice act_answer_chi_fts): una ricerca per parole trova anche
+# l'interrogazione a cui rispondono
+SQL_Q_RISPOSTE = ("SELECT r.act FROM act_answer r WHERE to_tsvector('italian', coalesce(r.responder, '') || ' ' || r.text) "
+                  "@@ websearch_to_tsquery('italian', %(q)s)")
 SQL_SOPRANNOME = "(a.uri = ANY(%(sopr)s::text[]) OR a.title ~ %(sopr_tit)s::text)"      # soprannomi.py
 
 # «AC 1695», «A.C. 1695», «C. 1917-B», «S. 1353», «A.S. 1689/I», «ddl S. 1353», «pdl n. 1695»: il numero e, se c'è, il ramo
@@ -67,6 +68,16 @@ def ha_risposte(c: psycopg.Connection) -> bool:
     return bool(c.execute("SELECT to_regclass('public.act_answer') IS NOT NULL AS c").fetchone()["c"])
 
 
+def _candidati(c: psycopg.Connection) -> str:
+    """Gli atti con le parole: una UNION in cui ogni ramo usa il suo indice. Le stesse condizioni in OR nel WHERE fanno
+    leggere a Postgres tutta la tabella col to_tsvector del testo di ogni atto (20 s, oltre il tempo massimo del ruolo)."""
+    rami = [f"SELECT a.uri FROM act a WHERE {SQL_Q_TITOLO}", f"SELECT a.uri FROM act a WHERE {SQL_Q_TESTO}",
+            f"SELECT a.uri FROM act a WHERE {SQL_SOPRANNOME}"]
+    if ha_risposte(c):
+        rami.append(SQL_Q_RISPOSTE)
+    return "\n        AND a.uri IN (" + " UNION ".join(rami) + ")"
+
+
 def cerca_atti(c: psycopg.Connection, q: str | None = None, chamber: str | None = None, kind: str | None = None,
                number: str | None = None, signer: str | None = None, limit: int = 50, offset: int = 0,
                initiative: str | None = None) -> tuple[int, list[ActBrief]]:
@@ -80,11 +91,9 @@ def cerca_atti(c: psycopg.Connection, q: str | None = None, chamber: str | None 
         number, ramo = numero_e_ramo(number)
         chamber = chamber or ramo
     ini = initiative.strip().lower() if initiative else None
-    risposta = f" OR {SQL_Q_RISPOSTA}" if q and ha_risposte(c) else ""
     categoria, testo = (ini, None) if ini in INIZIATIVE else (None, initiative)
     filtro = f"""a.legislature = %(leg)s AND (%(ramo)s::text IS NULL OR a.chamber = %(ramo)s) AND (%(tipo)s::text IS NULL OR a.kind = %(tipo)s)
-        AND (%(num)s::text IS NULL OR a.number = %(num)s OR replace(a.number, '/', '-') = %(num)s)
-        AND (%(q)s::text IS NULL OR {SQL_Q_TITOLO} OR {SQL_Q_TESTO} OR {SQL_SOPRANNOME}{risposta})
+        AND (%(num)s::text IS NULL OR a.number = %(num)s OR replace(a.number, '/', '-') = %(num)s){_candidati(c) if q else ""}
         AND (%(firm)s::text[] IS NULL OR EXISTS (SELECT 1 FROM act_sponsor s WHERE s.act = a.uri AND s.person = ANY(%(firm)s)))
         AND (%(ini)s::text IS NULL OR ({SQL_INIZIATIVA}) = %(ini)s)
         AND (%(ini_testo)s::text IS NULL OR a.initiative ILIKE '%%' || %(ini_testo)s || '%%')"""
