@@ -28,11 +28,11 @@ class TestApi(unittest.TestCase):
         self.assertGreaterEqual(n, 30)
         tipi = {r["kind"] for r in righe}
         self.assertIn("written_contribution", tipi)
-        self.assertLessEqual(tipi, {"written_contribution", "memorandum"})
+        self.assertLessEqual(tipi, {"written_contribution", "memorandum", "annex"})    # annex: allegati dal bollettino
         # le memorie arrivano con le audizioni del 10/11/2026: un database di prima ha solo i contributi scritti
         if C.execute("SELECT EXISTS (SELECT 1 FROM document WHERE kind = 'memorandum' AND sitting_date >= '2026-11-10') AS c").fetchone()["c"]:
             self.assertIn("memorandum", tipi)
-        self.assertTrue(all(" " not in r["url"] for r in righe))                 # link interi anche in Markdown
+        self.assertTrue(all(" " not in (r.get("url") or "") for r in righe))     # link interi anche in Markdown (gli allegati non ne hanno)
         ania = documenti.documenti(C, act="ac:3120", author="ANIA")[1][0]
         testo = documenti.documento(C, ania["uri"])
         self.assertEqual(len(testo["text"]), documenti.PAGINA)
