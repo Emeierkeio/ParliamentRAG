@@ -2,6 +2,7 @@
 
 import tempfile
 import types
+import re
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -38,6 +39,12 @@ class TestScheda(unittest.TestCase):
         self.assertIs(s["approvato"], True)
         self.assertEqual(len(s["voti"]), 16)
         self.assertIn(("CUPERLO GIANNI", "PD-IDP", "Contrario"), s["voti"])
+
+    def test_giorno_e_mese_a_una_cifra(self):
+        """«del <strong>2/12/2026</strong>» (seduta 756): prima la scheda non si riconosceva e la seduta restava senza voti."""
+        p = re.sub(r"del\s*<strong>\d{1,2}/\d{1,2}/(\d{4})</strong>", r"del <strong>2/1/\1</strong>", PAGINA, count=1)
+        self.assertNotEqual(p, PAGINA)
+        self.assertTrue(sito.leggi_scheda(p)["data"].endswith("0102"))
 
     def test_una_pagina_che_non_e_una_scheda(self):
         self.assertIsNone(sito.leggi_scheda(NON_SCHEDA))
@@ -141,6 +148,11 @@ class TestGiro(unittest.TestCase):
                 chieste.clear()
                 camera_voti._dal_sito(ctx, lago, 19, indice + [{"seduta": "http://dati.camera.it/ocd/seduta.rdf/s19_747"}], cfg)
                 self.assertEqual(chieste, [748, 749])
+                # con lo SPARQL fermo l'ultima degli open data non si muove: la finestra segue le sedute lette dal sito
+                lago.salva(camera_voti.NOME, "leg19-voti-sed0752", camera_voti._comprimi({**vera, "fonte": "sito"}), "", "json.gz")
+                chieste.clear()
+                camera_voti._dal_sito(ctx, lago, 19, indice, cfg)
+                self.assertEqual(chieste[-1], 754)
                 # spento da configurazione
                 self.assertEqual(camera_voti._dal_sito(ctx, lago, 19, indice, {"sito_sedute_avanti": 0}), {})
 

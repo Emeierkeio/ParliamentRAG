@@ -116,7 +116,10 @@ def _dal_sito(ctx, lago: Lago, leg: int, indice: list[dict], cfg: dict) -> dict:
     persone = json.loads(lago.leggi(anagrafica["file"]))
     gruppi = camera_voti_sito.gruppi_dai_voti(leggi(lago.leggi(riferimento["file"]))["voti"])
     presenti, salvate, errori = set(lago.chiavi(NOME)), [], []
-    for n in range(max(1, ultima - indietro), ultima + avanti + 1):
+    # la finestra parte dall'ultima seduta già letta, open data o sito: con lo SPARQL giù per giorni (dal 7/12/2026)
+    # l'ultima degli open data resta ferma e le sedute oltre le 6 successive (la 762 del 15/12) non si leggevano più
+    gia_lette = [int(m.group(1)) for k in presenti if (m := re.fullmatch(rf"leg{leg}-voti-sed(\d+)", k))]
+    for n in range(max(1, ultima - indietro), max([ultima, *gia_lette]) + avanti + 1):
         k = chiave(n, leg)
         if n in negli_open_data:
             continue

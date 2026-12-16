@@ -26,7 +26,7 @@ SCHEDA = "https://documenti.camera.it/apps/votazioni/votazionitutte/schedavotazi
 SCHEDA_OCD = "http://documenti.camera.it/apps/votazioni/votazionitutte/schedavotazione.asp?Legislatura={leg}&RifVotazione={seduta}_{numero}&tipo=dettaglio"
 ROMANI = [(10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")]
 
-INTESTAZIONE = re.compile(r"<h1>\s*(Votazione[^<]*?)\s+n\.\s*(\d+)\s*</h1>.*?del\s*<strong>(\d{2})/(\d{2})/(\d{4})</strong>\s*seduta n\.\s*"
+INTESTAZIONE = re.compile(r"<h1>\s*(Votazione[^<]*?)\s+n\.\s*(\d+)\s*</h1>.*?del\s*<strong>(\d{1,2})/(\d{1,2})/(\d{4})</strong>\s*seduta n\.\s*"
                           r"<strong>(\d+)</strong>(?:\s*presieduta da\s*<strong>([^<]*)</strong>)?", re.S | re.I)
 TITOLO = re.compile(r"TITOLO DEL PROVVEDIMENTO.*?<h4>(.*?)(?:<span|</h4>|</div>)", re.S)
 CONTO = re.compile(r'<p class="label">\s*([A-Z]+)\s*</p>.*?<p class="label">\s*(\d+)\s*</p>', re.S)
@@ -118,7 +118,7 @@ def leggi_scheda(pagina: str) -> dict | None:
     e = ESITO.search(pagina)
     voti = [(html.unescape(nome).strip(), html.unescape(gruppo).strip(), html.unescape(voto).strip())
             for nome, gruppo, voto in RIGA.findall(pagina)]
-    return {"numero": int(numero), "seduta": int(seduta), "data": f"{anno}{mese}{giorno}", "finale": "finale" in tipo.lower(),
+    return {"numero": int(numero), "seduta": int(seduta), "data": f"{anno}{int(mese):02d}{int(giorno):02d}", "finale": "finale" in tipo.lower(),
             "segreta": "segret" in tipo.lower(), "presidente": html.unescape(presidente or "").strip() or None,
             "descrizione": re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", t.group(1)))).strip() if t else None,
             "conti": conti, "approvato": None if not e else e.group(1).upper() == "APPROVA", "voti": voti}
