@@ -1525,13 +1525,27 @@ html.scorre .compositore .chat{transition:none}
 #riconoscimenti .stampa--prima{grid-template-columns:repeat(5,minmax(0,1fr));gap:24px;padding:32px 0;border-block:1px solid var(--bordo)}
 #riconoscimenti .stampa--prima img{max-height:46px;max-width:min(180px,100%)}
 #riconoscimenti .ric__anche{margin:32px 0 18px;font-size:13px;color:var(--t3)}
-#riconoscimenti .stampa--altre{grid-template-columns:repeat(6,minmax(0,1fr));gap:28px 24px}
+#riconoscimenti .stampa--altre{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:40px 0}
+#riconoscimenti .stampa--altre li{flex:0 0 calc(100%/7);display:flex;justify-content:center}
 #riconoscimenti .stampa--altre a{opacity:.5}
 #riconoscimenti .stampa--altre a:hover,#riconoscimenti .stampa--altre a:focus-visible{opacity:1}
-#riconoscimenti .stampa--altre img{max-height:24px;max-width:min(130px,100%)}
-#riconoscimenti .stampa--altre img[src$="unimib.png"]{max-height:30px}
-@media (max-width:900px){#riconoscimenti .stampa--altre{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (max-width:600px){#riconoscimenti .stampa--prima{grid-template-columns:repeat(2,minmax(0,1fr))}#riconoscimenti .stampa--altre{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* altezze ottiche: a parità di area e di inchiostro i loghi pesano uguale */
+#riconoscimenti .stampa--altre img{width:auto;max-height:none;max-width:min(150px,92%)}
+#riconoscimenti .stampa--altre img[src$="radiolombardia.png"]{height:35px}
+#riconoscimenti .stampa--altre img[src$="radiomarconi.png"]{height:27px}
+#riconoscimenti .stampa--altre img[src$="assistweekly.png"]{height:28px}
+#riconoscimenti .stampa--altre img[src$="ilpluralequotidiano.png"]{height:32px}
+#riconoscimenti .stampa--altre img[src$="lavocedelfaro.png"]{height:26px}
+#riconoscimenti .stampa--altre img[src$="businessweekly.png"]{height:25px}
+#riconoscimenti .stampa--altre img[src$="ilgiornalech.png"]{height:16px}
+#riconoscimenti .stampa--altre img[src$="unimib.png"]{height:34px}
+#riconoscimenti .stampa--altre img[src$="primanotizia24.png"]{height:30px}
+#riconoscimenti .stampa--altre img[src$="ildenaro.png"]{height:22px}
+#riconoscimenti .stampa--altre img[src$="controcampus.png"]{height:14px}
+#riconoscimenti .stampa--altre img[src$="italia24.png"]{height:21px}
+#riconoscimenti .stampa--altre img[src$="innovazionesociale.png"]{height:28px}
+@media (max-width:900px){#riconoscimenti .stampa--altre li{flex-basis:25%}}
+@media (max-width:600px){#riconoscimenti .stampa--prima{grid-template-columns:repeat(2,minmax(0,1fr))}#riconoscimenti .stampa--altre li{flex-basis:calc(100%/3)}#riconoscimenti .stampa--altre{gap:28px 0}}
 
 /* ===== chi conta su un tema ===== */
 .vetrina{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:start;margin-top:8px}
