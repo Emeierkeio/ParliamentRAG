@@ -674,6 +674,8 @@ $$;
 -- per Azione, gr4291 per Italia Viva…) o del Misto senza componente (cgm4111), che dati.camera.it non descrive.
 -- L'id si lega al gruppo che i votanti hanno alla data in almeno il 95% dei voti; gli altri (gr9999, segnaposto dei
 -- deputati appena proclamati) restano e si legge il gruppo alla data.
+-- Un voto senza gruppo (17/12/2026: il deputato subentrante 309400 il 10/12) non è un alias: prima rompeva la PK e
+-- fermava carica_postgres dall'11/12.
 CREATE TABLE IF NOT EXISTS grp_alias (
   alias text PRIMARY KEY,
   grp text NOT NULL REFERENCES grp (uri) ON DELETE CASCADE,
@@ -682,7 +684,7 @@ CREATE TABLE IF NOT EXISTS grp_alias (
 );
 CREATE OR REPLACE FUNCTION lega_gruppi_voti() RETURNS void LANGUAGE sql AS $$
   WITH x AS (SELECT b.grp AS alias, group_at(b.person, v.date) AS g FROM ballot b JOIN vote v ON v.uri = b.vote
-             WHERE NOT EXISTS (SELECT 1 FROM grp WHERE uri = b.grp)),
+             WHERE b.grp IS NOT NULL AND NOT EXISTS (SELECT 1 FROM grp WHERE uri = b.grp)),
   conti AS (SELECT alias, g, count(*) AS n, sum(count(*)) OVER (PARTITION BY alias) AS tot FROM x WHERE g IS NOT NULL GROUP BY 1, 2)
   INSERT INTO grp_alias (alias, grp, share, method)
   SELECT alias, g, n::real / tot, 'gruppo dei votanti alla data' FROM conti WHERE n >= 0.95 * tot
