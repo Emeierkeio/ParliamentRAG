@@ -22,42 +22,36 @@
 <header data-testata></header>
 <main class="pn-pagina" id="contenuto">
  <div class="pn-testa">
-  <div><h1>Statistiche di visita</h1><p id="sotto">Senza cookie e senza IP: ogni visitatore conta una volta al giorno.</p></div>
+  <div><h1>Statistiche</h1><p id="sotto">Leggo le visite…</p></div>
   <div id="periodo"></div>
  </div>
- <div class="cifre" id="cifre" aria-live="polite"></div>
+ <nav class="pn-indice" id="pn-indice" aria-label="Sezioni della pagina"></nav>
+ <div class="pn-filtri" id="filtri" aria-live="polite"></div>
+
+ <section class="pn-blocco" id="andamento" data-sez="Andamento">
+  <div class="cifre metriche" id="cifre" role="group" aria-label="Che cosa mostra il grafico"></div>
+  <div class="pn-riga"><div><h2 id="t-graf">Visitatori</h2><p class="nota" id="n-graf"></p></div><span class="pn-vivo nota" id="vivo" title="Pagine del sito aperte e in primo piano negli ultimi 2 minuti"></span></div>
+  <div class="grafico" id="g-andamento"></div><div id="l-andamento"></div><div id="numeri"></div>
+ </section>
 
  <div class="griglia">
-  <section class="pn-blocco" id="b-giorni"><h2>Visite per giorno</h2><p class="nota">Visitatori unici di ogni giorno e domande fatte alla chat, fascicoli compresi.</p>
-   <div class="grafico" id="g-giorni"><svg role="img" aria-label="Visitatori e domande per giorno"></svg></div><div id="l-giorni"></div></section>
-  <section class="pn-blocco"><h2>Visite per ora</h2><p class="nota" id="n-ore"></p>
-   <div class="grafico" id="g-ore"><svg role="img" aria-label="Visitatori e domande per ora"></svg></div><div id="l-ore"></div></section>
+  <section class="pn-blocco" id="uso" data-sez="Uso"><h2>Che cosa fanno i visitatori</h2><p class="nota" id="n-passi"></p><ol class="pn-passi" id="passi"></ol></section>
+  <section class="pn-blocco" id="quando"><h2>Quando arrivano</h2><p class="nota" id="n-sett"></p><div id="settimana"></div></section>
  </div>
-
- <section class="pn-blocco"><h2>Spesa OpenAI</h2><p class="nota" id="n-costi"></p>
-  <div class="cifre" id="c-costi"></div>
-  <div class="grafico" id="g-costi"><svg role="img" aria-label="Spesa per giorno"></svg></div><div id="l-costi"></div></section>
-
  <div class="griglia">
-  <section class="pn-blocco"><h2>Spesa per uso</h2><p class="nota">Chat del sito e fascicoli. Le traduzioni sono contate solo nel totale.</p><div id="modelli"></div></section>
-  <section class="pn-blocco"><h2>La chat</h2><p class="nota">Solo le domande fatte dal sito.</p><div id="chat"></div></section>
-  <section class="pn-blocco"><h2>Pagine più viste</h2><div id="pagine"></div></section>
-  <section class="pn-blocco"><h2>Da dove arrivano</h2><p class="nota">Il sito da cui si arriva, quando non è il nostro.</p><div id="provenienze"></div></section>
-  <section class="pn-blocco"><h2>Dispositivi</h2><div id="dispositivi"></div></section>
-  <section class="pn-blocco"><h2>Browser</h2><div id="browser"></div></section>
-  <section class="pn-blocco"><h2>Lingua del browser</h2><div id="lingue"></div></section>
-  <section class="pn-blocco"><h2>Paesi</h2><div id="paesi"></div></section>
-  <section class="pn-blocco"><h2>Regioni italiane</h2><p class="nota">Ricavate dall'indirizzo IP. Da rete mobile l'operatore risulta spesso a Milano o a Roma.</p><svg class="mappa" id="mappa" role="img" aria-label="Visitatori per regione"></svg><div id="regioni"></div></section>
-  <section class="pn-blocco"><h2>Pagina vista prima di una domanda</h2><p class="nota">Da dove parte chi scrive alla chat.</p><div id="arrivi_chat"></div></section>
-  <section class="pn-blocco"><h2>Pagina di uscita</h2><p class="nota">L'ultima pagina vista da ogni visitatore nel giorno.</p><div id="uscite"></div></section>
-  <section class="pn-blocco"><h2>Strumenti usati dalla chat</h2><p class="nota">Quante volte la chat ha chiamato ogni strumento.</p><div id="strumenti"></div></section>
-  <section class="pn-blocco"><h2>Parole cercate dalla chat</h2><p class="nota">Le ricerche che la chat passa agli strumenti. Le domande degli utenti non si vedono.</p><div id="ricerche"></div></section>
+  <section class="pn-blocco" id="provenienza" data-sez="Provenienza"><h2>Da dove arrivano</h2><p class="nota">Il sito da cui comincia la visita. «Accesso diretto»: indirizzo scritto a mano, segnalibro o app che non dice da dove si arriva.</p><div id="fonti"></div></section>
+  <section class="pn-blocco" id="pagine" data-sez="Pagine"><h2>Che cosa guardano</h2><p class="nota">Un visitatore conta in ogni sezione che apre.</p><div id="contenuti"></div></section>
  </div>
- <p class="fonte">Paesi e regioni: <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a> (CC BY 4.0). Confini delle regioni: ISTAT, via <a href="https://github.com/openpolis/geojson-italy" target="_blank" rel="noopener">openpolis/geojson-italy</a> (CC BY 4.0).</p>
+ <div class="griglia">
+  <section class="pn-blocco" id="luoghi" data-sez="Luoghi"><h2>Dove sono</h2><p class="nota">Dall'indirizzo IP, che non si salva. Da rete mobile l'operatore risulta spesso a Milano o a Roma.</p><div id="dove"></div></section>
+  <section class="pn-blocco" id="dispositivi" data-sez="Dispositivi"><h2>Con che cosa navigano</h2><p class="nota">Il dispositivo si ricava dalla larghezza della finestra.</p><div id="con"></div></section>
+ </div>
+ <section class="pn-blocco" id="chat" data-sez="Chat"><h2>Come usano la chat</h2><p class="nota" id="n-chat"></p><div class="griglia" id="chat-corpo" style="gap:16px 48px;margin:16px 0 0"><div id="conversazioni"></div><div id="strumenti"></div></div></section>
+ <p class="fonte">Ogni visitatore conta una volta al giorno, senza cookie e senza salvare l'IP: chi torna il giorno dopo conta di nuovo. Paesi e regioni: <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a> (CC BY 4.0). Confini delle regioni: ISTAT, via <a href="https://github.com/openpolis/geojson-italy" target="_blank" rel="noopener">openpolis/geojson-italy</a> (CC BY 4.0).</p>
 </main>
 <script src="/js/pannello.js"></script>
 <script>
-const { $, esc, num, usd, data } = P;
+const { $, esc, num, data } = P;
 // il file DB-IP dà le regioni in inglese
 const REGIONI = { Abruzzo: "Abruzzo", "Aosta Valley": "Valle d'Aosta", Apulia: "Puglia", Basilicate: "Basilicata", Calabria: "Calabria",
   Campania: "Campania", "Emilia-Romagna": "Emilia-Romagna", "Friuli Venezia Giulia": "Friuli-Venezia Giulia", Lazio: "Lazio",
@@ -65,101 +59,147 @@ const REGIONI = { Abruzzo: "Abruzzo", "Aosta Valley": "Valle d'Aosta", Apulia: "
   Sicily: "Sicilia", "Trentino-Alto Adige": "Trentino-Alto Adige", Tuscany: "Toscana", Umbria: "Umbria", Veneto: "Veneto" };
 const PAESI = (() => { try { return new Intl.DisplayNames(["it"], { type: "region" }); } catch { return null; } })();
 const MAPPA = /*MAPPA*/null;                        // il servizio mette qui api/regioni-italia.json
-const NOMI = { paesi: (v) => (PAESI && /^[A-Z]{2}$/.test(v) ? PAESI.of(v) : v), regioni: (v) => REGIONI[v] || v,
-  dispositivi: (v) => ({ telefono: "Telefono", tablet: "Tablet", computer: "Computer" })[v] || v };
-const COLONNE = { arrivi_chat: [["domande", "Domande"], ["visitatori", "Visitatori"]], uscite: [["visitatori", "Visitatori"]],
-  strumenti: [["chiamate", "Chiamate"]], ricerche: [["chiamate", "Volte"]] };
-const VISITE = [["visitatori", "Visitatori"], ["pagine", "Pagine"]];
-const colore = (v) => `var(${v})`;
+const LINGUE = (() => { try { return new Intl.DisplayNames(["it"], { type: "language" }); } catch { return null; } })();
+const NON = (v) => v === "non indicato" ? "Non indicato" : null;
+const NOME = {
+  paese: (v) => NON(v) || (PAESI && /^[A-Z]{2}$/.test(v) ? PAESI.of(v) : v), regione: (v) => NON(v) || REGIONI[v] || v,
+  lingua: (v) => NON(v) || P.maiuscola(LINGUE && /^[a-z]{2}$/.test(v) ? LINGUE.of(v) : v),
+  dispositivo: (v) => NON(v) || P.maiuscola(v), browser: (v) => v === "altro" ? "Altro" : v, fonte: (v) => v, sezione: (v) => v };
+const DIM = { fonte: "Da", sezione: "Sezione", paese: "Paese", regione: "Regione", dispositivo: "Dispositivo", browser: "Browser", lingua: "Lingua del browser" };
+const STRUMENTI = { cerca_atti: "Cerca fra gli atti", atto: "Apre un atto", cerca_interventi: "Cerca negli interventi", elenco_votazioni: "Elenca le votazioni",
+  votazione: "Apre una votazione", articolo: "Legge un articolo", cerca_per_significato: "Cerca per significato", scheda_persona: "Apre un parlamentare",
+  cerca_persone: "Cerca un parlamentare", cerca_emendamenti: "Cerca fra gli emendamenti", seduta: "Apre una seduta", voto_gruppi: "Voto dei gruppi",
+  conta_atti: "Conta gli atti", presenze: "Presenze", argomenti_sedute: "Argomenti delle sedute", emendamento: "Apre un emendamento", agenda: "Agenda",
+  conta_interventi: "Conta gli interventi", documenti_acquisiti: "Documenti delle commissioni", elenco_sedute: "Elenca le sedute", fatti_commissioni: "Fatti delle commissioni",
+  conta_emendamenti: "Conta gli emendamenti", composizione: "Composizione dei gruppi", confronta_voti: "Confronta i voti", conta_decreti: "Conta i decreti", organo: "Apre una commissione",
+  proponi_temi: "Propone i temi", conta_votazioni: "Conta le votazioni", cambi_gruppo: "Cambi di gruppo" };
+const METRICHE = [["visitatori", "Visitatori"], ["pagine", "Pagine viste"], ["domande", "Domande alla chat"], ["fascicoli", "Fascicoli"]];
+const SPIEGA = { visitatori: "Ognuno conta una volta al giorno.", pagine: "Ogni pagina o strumento aperto.", domande: "Le domande scritte alla chat, fascicoli esclusi.", fascicoli: "Le risposte sulle posizioni di tutti i gruppi." };
+const SETT = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"];
 
-function mappa(righe) {
-  const el = $("#mappa");
-  if (!MAPPA) { el.remove(); return; }
-  const per = Object.fromEntries((righe || []).map((r) => [REGIONI[r.voce] || r.voce, r.visitatori]));
-  const max = Math.max(1, ...Object.values(per));
-  el.setAttribute("viewBox", `0 0 ${MAPPA.larghezza} ${MAPPA.altezza}`);
-  el.innerHTML = Object.entries(MAPPA.regioni).map(([nome, d]) => {
-    const breve = nome.split("/")[0], v = per[breve] || 0;
-    const c = v ? `color-mix(in srgb, var(--s1) ${Math.round(25 + 75 * v / max)}%, var(--sup2))` : "var(--sup2)";
-    return `<path d="${d}" fill="${c}"><title>${esc(breve)}: ${num(v)} visitatori</title></path>`;
-  }).join("");
-}
+/* ---------- filtri: stanno nell'indirizzo, come il periodo ---------- */
+const filtri = Object.fromEntries([...new URLSearchParams(location.search)].filter(([k]) => k in DIM));
+P.filtri = () => Object.entries(filtri).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join("");
+function filtra(k, v) { if (v == null || filtri[k] === v) delete filtri[k]; else filtri[k] = v; periodo.segna(); const p = periodo.get(); carica(p.dal, p.al); }
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-filtro]"); if (b) { filtra(b.dataset.filtro, b.dataset.valore); $("#filtri").scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); } });
+$("#filtri").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.togli) filtra(b.dataset.togli); else { Object.keys(filtri).forEach((k) => delete filtri[k]); periodo.segna(); const p = periodo.get(); carica(p.dal, p.al); }
+});
+const vediFiltri = () => { const xs = Object.entries(filtri); P.metti("#filtri", xs.length ? `Filtri${xs.map(([k, v]) => `<button type="button" data-togli="${k}" aria-label="Togli il filtro ${esc(DIM[k])}: ${esc(NOME[k](v))}">${DIM[k]}: ${esc(NOME[k](v))}</button>`).join("")}${xs.length > 1 ? '<button type="button" class="togli">Togli tutti</button>' : ""}` : ""); };
 
-function giorni(d) {
-  const per = Object.fromEntries(d.per_giorno.map((g) => [String(g.giorno), g])), uno = d.dal === d.al;
-  $("#b-giorni").hidden = uno;                       // un giorno solo: basta il grafico per ora
-  if (uno) return;
-  const col = P.giorni(String(d.dal), String(d.al)).map((k) => ({ k, etichetta: data(k), titolo: data(k, true) }));
-  const serie = [{ nome: "Visitatori", colore: colore("--s1"), v: (k) => per[k]?.visitatori },
-    { nome: "Domande e fascicoli", colore: colore("--t"), punto: true, v: (k) => (per[k]?.domande || 0) + (per[k]?.fascicoli || 0) }];
-  P.barre($("#g-giorni"), col, serie); $("#l-giorni").innerHTML = P.legenda(serie);
-}
-
-function ore(d) {
-  const per = Object.fromEntries((d.per_ora || []).map((o) => [o.ora, o])), col = [];
-  if (d.per_ora_tipo === "linea") {
-    const fine = String(d.al) === P.oggi() ? d.adesso : `${d.al}T23`, uno = d.dal === d.al;
-    for (const g of P.giorni(String(d.dal), String(d.al))) for (let h = 0; h < 24; h++) {
-      const k = `${g}T${String(h).padStart(2, "0")}`; if (k > fine) break;
-      col.push({ k, etichetta: uno || h ? `${String(h).padStart(2, "0")}:00` : data(g), titolo: `${data(g)}, ${String(h).padStart(2, "0")}:00–${String(h).padStart(2, "0")}:59` });
-    }
-    $("#n-ore").textContent = d.dal === d.al ? `Ora per ora, ${P.descrivi(d.dal, d.al)}. Ora di Roma.` : "Ora per ora nel periodo. Ora di Roma.";
-  } else {
-    for (let h = 0; h < 24; h++) { const k = String(h).padStart(2, "0"); col.push({ k, etichetta: `${k}:00`, titolo: `Dalle ${k}:00 alle ${k}:59` }); }
-    $("#n-ore").textContent = "Somma del periodo per fascia oraria: a che ora arrivano le visite. Ora di Roma.";
+/* ---------- andamento ---------- */
+let metrica = "visitatori";
+const giornoS = (g) => new Date(g + "T12:00:00").toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" });
+// prima del primo giorno contato non c'è niente da disegnare
+const inizio = (d) => d.primo_giorno > d.dal && d.primo_giorno <= d.al ? d.primo_giorno : d.dal;
+// oltre tre mesi una colonna è una settimana, da lunedì
+function colonne(d) {
+  const per = Object.fromEntries(d.per_giorno.map((g) => [g.giorno, g])), gg = P.giorni(inizio(d), d.al), oggi = P.oggi();
+  const prima = d.prima && Object.fromEntries(d.prima.per_giorno.map((g) => [g.giorno, g])), ggP = d.prima && P.giorni(d.prima.dal, d.prima.al);
+  if (d.giorni === 1) {
+    const ore = Object.fromEntries(d.per_ora.map((o) => [o.ora, o])), fine = d.al === oggi ? +d.adesso.slice(11, 13) : 23;
+    return { col: [...Array(24)].map((_, h) => { const k = String(h).padStart(2, "0"); return { k, etichetta: `${k}:00`, titolo: `Dalle ${k}:00 alle ${k}:59`, parziale: d.al === oggi && h === fine }; }), v: (m) => (k) => ore[k]?.[m] || 0 };
   }
-  const serie = [{ nome: "Browser in italiano", colore: colore("--s1"), v: (k) => (per[k]?.visitatori || 0) - (per[k]?.altre_lingue || 0) },
-    { nome: "Browser in altre lingue", colore: colore("--s2"), v: (k) => per[k]?.altre_lingue },
-    { nome: "Domande e fascicoli", colore: colore("--t"), punto: true, v: (k) => (per[k]?.domande || 0) + (per[k]?.fascicoli || 0) }];
-  P.barre($("#g-ore"), col, serie); $("#l-ore").innerHTML = P.legenda(serie);
+  const passo = gg.length > 92 ? 7 : 1, gruppi = [];
+  gg.forEach((g, i) => { const nuovo = passo === 1 || !gruppi.length || new Date(g + "T12:00:00").getDay() === 1; if (nuovo) gruppi.push([]); gruppi.at(-1).push(i); });
+  const somma = (src, giorni, m) => (k) => gruppi[k].reduce((a, i) => a + (src[giorni[i]]?.[m] || 0), 0);
+  return { col: gruppi.map((x, k) => ({ k, etichetta: data(gg[x[0]]), titolo: passo === 1 ? P.maiuscola(giornoS(gg[x[0]])) + (gg[x[0]] === oggi ? ", fino ad adesso" : "") : `Settimana dal ${data(gg[x[0]])} al ${data(gg[x.at(-1)])}`, parziale: gg[x.at(-1)] === oggi })),
+    v: (m) => somma(per, gg, m), prima: prima && ((m) => somma(prima, ggP, m)), settimane: passo === 7 };
+}
+function andamento(d) {
+  const c = colonne(d), t = d.totali, p = d.prima?.totali, uno = d.giorni === 1, parziale = uno && d.al === P.oggi();
+  const delta = (m) => {
+    if (!d.prima) return "";
+    if (parziale) return `ieri, in tutto il giorno: ${num(p[m])}`;
+    // oggi è un giorno a metà: si confrontano i giorni interi, senza oggi e senza il suo corrispondente
+    const manca = d.al === P.oggi(), giorno = (xs, g) => manca ? xs.find((y) => y.giorno === g)?.[m] || 0 : 0;
+    const ora = t[m] - giorno(d.per_giorno, d.al), pri = p[m] - giorno(d.prima.per_giorno, d.prima.al), x = Math.round(100 * (ora - pri) / pri);
+    return pri < 20 ? `prima: ${num(p[m])}` : `${x > 0 ? "+" : x < 0 ? "−" : ""}${num(Math.abs(x))}% sul periodo prima`;
+  };
+  P.metti("#cifre", METRICHE.map(([m, n]) => `<button type="button" class="cifra" data-m="${m}" aria-pressed="${m === metrica}"><small>${n}</small><span class="cifra__n">${num(t[m])}</span><small>${delta(m) || "&nbsp;"}</small>${P.scintilla(c.col.map((x) => c.v(m)(x.k)))}</button>`).join(""));
+  const nome = METRICHE.find(([m]) => m === metrica)[1];
+  $("#t-graf").textContent = `${nome} ${uno ? "ora per ora" : c.settimane ? "per settimana" : "per giorno"}`;
+  $("#n-graf").textContent = SPIEGA[metrica] + (d.prima || uno ? "" : ` Si conta dal ${data(d.primo_giorno, true)}: manca un periodo uguale prima di questo con cui confrontare.`);
+  const serie = [{ nome, colore: "var(--c1)", v: c.v(metrica) }], linea = c.prima && !uno ? { nome: `Periodo prima (${data(d.prima.dal)} – ${data(d.prima.al)})`, colore: "var(--c-prima)", linea: true, v: c.prima(metrica) } : null;
+  P.colonne("#g-andamento", { colonne: c.col, serie, linea, picco: true, nome: $("#t-graf").textContent });
+  P.metti("#l-andamento", linea ? P.legenda([{ ...serie[0], nome: "Questo periodo" }, linea]) : "");
+  P.metti("#numeri", P.dettagli("numeri", "Vedi i numeri", P.tab([[uno ? "Ora" : c.settimane ? "Settimana" : "Giorno"], ...METRICHE.map(([, n]) => [n, "n"])], c.col.slice().reverse().map((x) => [esc(x.titolo), ...METRICHE.map(([m]) => num(c.v(m)(x.k)))]))));
+}
+$("#cifre").addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (!b) return; metrica = b.dataset.m; andamento(ultimo); $(`[data-m="${metrica}"]`).focus({ preventScroll: true }); });
+
+/* ---------- uso e orari ---------- */
+function passi(d) {
+  const p = d.passi, tot = p.visitatori;
+  $("#n-passi").textContent = tot ? `Su ${P.plurale(tot, "visitatore", "visitatori")} del periodo.` : "";
+  const xs = [["Aprono più di una pagina", p.piu_pagine], ["Aprono uno strumento", p.strumento, "gruppi, voti, sedute, emendamenti, atti…"], ["Scrivono alla chat", p.chiede], ["Fanno più di una domanda", p.richiede], ["Chiedono un fascicolo", p.fascicolo, "le posizioni di tutti i gruppi su un tema"]];
+  P.metti("#passi", tot ? xs.map(([t, n, s]) => `<li><b>${P.perc(n, tot)}</b><span>${t} <small>${num(n)}${s ? ` · ${s}` : ""}</small></span><div class="pista"><i style="width:${100 * n / tot}%"></i></div></li>`).join("") : '<li class="vuoto">Nessuna visita nel periodo.</li>');
+}
+function settimana(d) {
+  const per = Object.fromEntries(d.settimana.map((x) => [`${x.giorno_sett}-${x.ora}`, x.visitatori])), max = Math.max(1, ...Object.values(per));
+  const fasce = [...Array(24)].map((_, h) => d.settimana.filter((x) => x.ora === h).reduce((a, x) => a + x.visitatori, 0)), cima = fasce.indexOf(Math.max(...fasce));
+  $("#n-sett").textContent = d.settimana.length ? `Visitatori per giorno della settimana e ora di Roma, sommati sul periodo. L'ora più frequentata è fra le ${cima} e le ${cima + 1}.` : "";
+  P.metti("#settimana", !d.settimana.length ? '<p class="vuoto">Nessuna visita nel periodo.</p>' : `<div class="pn-sett" role="img" aria-label="Visitatori per giorno e ora; l'ora più frequentata è fra le ${cima} e le ${cima + 1}">${SETT.map((g, i) => `<span>${g}</span>${[...Array(24)].map((_, h) => { const v = per[`${i + 1}-${h}`] || 0; return `<i data-tip="${P.maiuscola(g)}, ${h}:00–${h}:59\n${P.plurale(v, "visitatore", "visitatori")}"${v ? ` style="background:color-mix(in srgb,var(--c1) ${Math.round(12 + 88 * v / max)}%,var(--sup2))"` : ""}></i>`; }).join("")}`).join("")}<span></span>${[...Array(24)].map((_, h) => `<span class="ora">${h % 6 ? "" : `${h}`}</span>`).join("")}</div>
+    <div class="pn-scala">0<i></i>${num(max)} visitatori</div>`);
 }
 
-function costi(k, d) {
-  const v = k.vettori || {}, ch = k.chat || {}, tot = (k.periodo || 0) + (v.dollari || 0);
-  $("#n-costi").textContent = `${P.descrivi(d.dal, d.al).replace(/^./, (c) => c.toUpperCase())}. Chat, fascicoli e traduzioni ai prezzi del listino, contati dal ${k.dal ? data(k.dal, true) : "primo giorno"}. I vettori della ricerca sono una stima dai token inviati (${v.modello || "modello"}, Batch API).`;
-  $("#c-costi").innerHTML = [
-    ["Totale nel periodo", usd(tot), ""],
-    ["Chat, fascicoli e traduzioni", usd(k.periodo), ""],
-    ["Vettori della ricerca", usd(v.dollari), `${num(v.token)} token in ${num(v.batch)} batch`],
-    ["Costo medio di una domanda", usd(ch.domande ? ch.dollari / ch.domande : 0, 3), `su ${num(ch.domande)} domande`],
-    ["Oggi", usd(k.oggi), `${num(Math.round(100 * k.oggi / (k.tetto || 1)))}% del tetto giornaliero di ${usd(k.tetto, 0)}`],
-    ["Da sempre", usd((k.sempre || 0) + (v.dollari_sempre || 0)), `vettori compresi`],
-  ].map(([n, b, s]) => `<div class="cifra"><small>${n}</small><span class="cifra__n cifra__n--medio">${b}</span>${s ? `<small>${s}</small>` : ""}</div>`).join("");
-  const per = Object.fromEntries((k.per_giorno || []).map((g) => [g.giorno, g]));
-  const col = P.giorni(String(d.dal), String(d.al)).map((g) => ({ k: g, etichetta: data(g), titolo: data(g, true) }));
-  const serie = [{ nome: "Chat, fascicoli e traduzioni", colore: colore("--s1"), v: (g) => per[g]?.api }, { nome: "Vettori (stima)", colore: colore("--s2"), v: (g) => per[g]?.vettori }];
-  P.barre($("#g-costi"), col, serie, (x) => usd(x, x && x < 1 ? 2 : 0)); $("#l-costi").innerHTML = P.legenda(serie);
-  const m = k.modelli || [];
-  $("#modelli").innerHTML = P.tab([["Uso"], ["Domande", "n"], ["Spesa", "n"], ["Una domanda", "n"]],
-    m.map((r) => [esc(r.voce), num(r.domande), usd(r.dollari), `${num(r.centesimi, 1)} centesimi`]));
-  $("#chat").innerHTML = ch.domande ? P.tab([["Misura"], ["Valore", "n"]], [
-    ["Conversazioni", num(ch.conversazioni)], ["Domande, fascicoli compresi", num(ch.domande)], ["Domande per conversazione, in media", num(ch.turni_medi, 1)],
-    ["Tempo di risposta tipico (mediana)", `${num(Math.round(ch.secondi_mediana))} s`], ["9 risposte su 10 arrivano entro", `${num(Math.round(ch.secondi_p90))} s`],
-    ["Risposte finite con un errore", `${num(ch.errori)} (${num(Math.round(100 * ch.errori / ch.domande))}%)`], ["Domande in inglese", num(ch.inglese)]]) : '<p class="vuoto">Nessuna domanda nel periodo.</p>';
+/* ---------- elenchi ---------- */
+// quota di chi scrive alla chat: sotto 10 visitatori una percentuale direbbe troppo, si danno i numeri
+const scrive = (r) => r.visitatori >= 10 ? P.perc(r.chiedono, r.visitatori) : `${num(r.chiedono)} su ${num(r.visitatori)}`;
+const COL = [["Visitatori", (r) => num(r.visitatori)], ["Scrivono alla chat", scrive]], V = (r) => r.visitatori;
+const elenco = (k, righe, filtro, altro = {}) => P.classifica(k, righe, COL, { valore: V, nome: (r) => NOME[filtro](r.voce), filtro, ...altro });
+function canali(fonti) {
+  const c = {}; for (const f of fonti) { const x = (c[f.canale] ||= { voce: f.canale, visitatori: 0, chiedono: 0 }); x.visitatori += f.visitatori; x.chiedono += f.chiedono; }
+  return Object.values(c).sort((a, b) => b.visitatori - a.visitatori);
+}
+function mappa(righe) {
+  if (!MAPPA) return "";
+  const per = Object.fromEntries(righe.map((r) => [REGIONI[r.voce] || r.voce, r])), max = Math.max(1, ...righe.map(V));
+  return `<svg class="pn-mappa" viewBox="0 0 ${MAPPA.larghezza} ${MAPPA.altezza}" role="img" aria-label="Visitatori per regione">${Object.entries(MAPPA.regioni).map(([nome, d]) => {
+    const breve = nome.split("/")[0], r = per[breve], v = r?.visitatori || 0;
+    return `<path d="${d}" fill="${v ? `color-mix(in srgb,var(--c1) ${Math.round(14 + 86 * v / max)}%,var(--sup2))` : "var(--sup2)"}"${r ? ` data-filtro="regione" data-valore="${esc(r.voce)}"` : ""} data-tip="${esc(breve)}\n${P.plurale(v, "visitatore", "visitatori")}"/>`; }).join("")}</svg>`;
+}
+function elenchi(d) {
+  P.schede("#fonti", [["Siti", elenco("fonti", d.fonti, "fonte")], ["Canali", P.classifica("canali", canali(d.fonti), COL, { valore: V })]]);
+  const solo = [["Visitatori", (r) => num(r.visitatori)]];
+  P.schede("#contenuti", [["Sezioni", elenco("sezioni", d.sezioni, "sezione")],
+    ["Schede più viste", P.classifica("schede", d.schede, COL, { valore: V, nome: (r) => r.nome, sotto: (r) => r.tipo })],
+    ["Prima di una domanda", P.classifica("prima", d.prima_di_chiedere, [["Domande", (r) => num(r.domande)]], { valore: (r) => r.domande })],
+    ["Ultima sezione vista", P.classifica("uscite", d.uscite, solo, { valore: V })]]);
+  P.schede("#dove", [["Regioni", d.regioni.length ? `<div class="pn-luoghi">${mappa(d.regioni)}<div>${elenco("regioni", d.regioni, "regione")}</div></div>` : '<p class="vuoto">Nessuna visita dall\'Italia nel periodo.</p>'], ["Paesi", elenco("paesi", d.paesi, "paese")]]);
+  const TINTE = { computer: "var(--c1)", telefono: "var(--c2)", tablet: "var(--c3)" };
+  P.schede("#con", [["Dispositivi", P.segmenti(["computer", "telefono", "tablet"].map((v) => ({ nome: P.maiuscola(v), colore: TINTE[v], v: d.dispositivi.find((r) => r.voce === v)?.visitatori || 0 })), "visitatori") + `<div style="margin-top:18px">${elenco("dispositivi", d.dispositivi, "dispositivo")}</div>`],
+    ["Browser", elenco("browser", d.browser, "browser")], ["Lingue", elenco("lingue", d.lingue, "lingua")]]);
+}
+function chat(c) {
+  const u = c.uso || {};
+  $("#n-chat").textContent = `Dal registro della chat, senza domande né risposte${Object.keys(filtri).length ? ". I filtri qui non valgono: il registro non è legato alle visite." : "."}`;
+  P.metti("#conversazioni", u.conversazioni ? `<div class="cifre cifre--quiete">${[["Conversazioni", num(u.conversazioni)], ["Domande a conversazione", num(u.domande / u.conversazioni, 1)], ["Domande in inglese", P.perc(u.inglese, u.domande)]].map(([n, v]) => `<div class="cifra"><small>${n}</small><span class="cifra__n">${v}</span></div>`).join("")}</div>
+    <h3>Quante domande per conversazione</h3>${P.segmenti([{ nome: "Una sola", v: u.una, colore: "var(--c1)" }, { nome: "Due o tre", v: u.due_tre, colore: "var(--c2)" }, { nome: "Più di tre", v: u.oltre, colore: "var(--c3)" }], "conversazioni")}` : '<p class="vuoto">Nessuna conversazione nel periodo.</p>');
+  P.schede("#strumenti", [["Che cosa consulta", P.classifica("strumenti", c.strumenti, [["Volte", (r) => num(r.chiamate)]], { valore: (r) => r.chiamate, nome: (r) => STRUMENTI[r.voce] || r.voce })],
+    ["Parole che cerca", P.classifica("ricerche", c.ricerche, [["Volte", (r) => num(r.chiamate)]], { valore: (r) => r.chiamate })]]);
 }
 
-let ultimo = null;
+/* ---------- pagina ---------- */
+let ultimo = null, giro = 0;
 function disegna(d) {
-  const t = d.totali;
-  $("#sotto").textContent = `${P.descrivi(String(d.dal), String(d.al)).replace(/^./, (c) => c.toUpperCase())}. Senza cookie e senza IP: ogni visitatore conta una volta al giorno.`;
-  $("#cifre").innerHTML = `<div class="cifra cifra--vivo" title="Pagine del sito aperte e in primo piano negli ultimi 2 minuti"><small>Sul sito adesso</small><span class="cifra__n">${num(d.attivi)}</span><small>pagine aperte negli ultimi 2 minuti</small></div>`
-    + [["Visitatori", t.visitatori, "unici per giorno"], ["Pagine viste", t.pagine, ""], ["Domande alla chat", t.domande, ""], ["Fascicoli", t.fascicoli, ""]]
-      .map(([n, v, s]) => `<div class="cifra"><small>${n}</small><span class="cifra__n">${num(v)}</span>${s ? `<small>${s}</small>` : ""}</div>`).join("");
-  giorni(d); ore(d);
-  if (d.costi) costi(d.costi, d);
-  for (const k of ["pagine", "provenienze", "dispositivi", "browser", "lingue", "paesi", "regioni", "arrivi_chat", "uscite", "strumenti", "ricerche"])
-    P.classifica($("#" + k), d[k], COLONNE[k] || VISITE, NOMI[k]);
-  mappa(d.regioni);
+  const top = [...d.per_giorno].sort((a, b) => b.visitatori - a.visitatori)[0], chi = Object.keys(filtri).length ? " con questi filtri" : "";
+  $("#sotto").textContent = `${P.plurale(d.totali.visitatori, "visitatore", "visitatori")}${chi} ${P.descrivi(inizio(d), d.al)}.` + (d.giorni > 2 && top?.visitatori ? ` Il giorno più visitato è ${giornoS(top.giorno)}, con ${num(top.visitatori)}.` : "");
+  $("#vivo").textContent = `${num(d.attivi)} sul sito adesso`;
+  vediFiltri(); andamento(d); passi(d); settimana(d); elenchi(d); chat(d.chat);
 }
 async function carica(dal, al) {
-  try { ultimo = await P.leggi(`/api/statistiche?dal=${dal}&al=${al}`); disegna(ultimo); }
-  catch (e) { if (e.message !== "accesso scaduto") $("#sotto").textContent = "Non riesco a leggere le statistiche. Riprova fra poco."; }
+  const n = ++giro; document.querySelector("main").setAttribute("aria-busy", "true");
+  try { const d = await P.leggi(`/api/statistiche?dal=${dal}&al=${al}${P.filtri()}`); if (n !== giro) return; ultimo = d; P.fineScheletro(); disegna(d); }
+  catch (e) { if (n !== giro) return; if (e.message !== "accesso scaduto") { if (!ultimo) P.fineScheletro(true); $("#sotto").textContent = "Non riesco a leggere le statistiche. Riprovo fra un minuto."; console.error(e); } }
+  document.querySelector("main").removeAttribute("aria-busy");
 }
-P.testata("statistiche");
+P.testata("statistiche"); P.indice();
+P.scheletro({ "#cifre": ["cifre", 4], "#passi": ["elenco", 5], "#settimana": ["grafico"], "#fonti": ["elenco", 7], "#contenuti": ["elenco", 7], "#dove": ["elenco", 7], "#con": ["elenco", 5], "#conversazioni": ["elenco", 4], "#strumenti": ["elenco", 6] });
 P.ridisegna = () => ultimo && disegna(ultimo);
-const periodo = P.periodo($("#periodo"), 30, carica);
+let periodo = { get: () => ({}), segna() {} }; periodo = P.periodo($("#periodo"), 30, carica);
 addEventListener("resize", () => { clearTimeout(window._r); window._r = setTimeout(P.ridisegna, 150); });
-// «sul sito adesso» e le ultime ore cambiano: si rilegge ogni minuto se il periodo arriva a oggi
+// «sul sito adesso» e il giorno in corso cambiano: si rilegge ogni minuto se il periodo arriva a oggi
 setInterval(() => { const { dal, al } = periodo.get(); if (!document.hidden && al === P.oggi()) carica(dal, al); }, 60000);
 </script>
 </body>

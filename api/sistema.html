@@ -21,134 +21,194 @@
 <body class="pn">
 <header data-testata></header>
 <main class="pn-pagina" id="contenuto">
- <div class="pn-testa">
-  <div><h1>Sistema</h1><p id="sotto">Leggo lo stato del sistema…</p></div>
-  <div id="periodo"></div>
- </div>
- <div class="cifre" id="cifre" aria-live="polite"></div>
- <section class="pn-blocco"><h2>Da guardare</h2><p class="nota">Problemi e cose da controllare, calcolati dallo stato di adesso.</p><ul class="avvisi" id="avvisi"></ul></section>
+ <div class="pn-testa"><div><h1>Sistema</h1><p id="sotto">Leggo lo stato del sistema…</p></div><p class="nota" id="eta"></p></div>
+ <nav class="pn-indice" id="pn-indice" aria-label="Sezioni della pagina"></nav>
+ <div class="pn-blocco pn-salute" id="salute" aria-live="polite"></div>
 
- <section class="pn-blocco"><h2>Copertura del Parlamento</h2><p class="nota" id="n-copertura"></p><div id="copertura"></div></section>
+ <section class="pn-blocco" id="da-sistemare" data-sez="Da sistemare"><h2>Da sistemare</h2><p class="nota">Una voce per causa, dalla più pesante. Si calcola dallo stato di adesso.</p><ul class="pn-cause" id="cause"></ul></section>
+
+ <section class="pn-blocco" id="fonti" data-sez="Fonti">
+  <div class="pn-riga"><div><h2>Fonti, notte per notte</h2><p class="nota" id="n-fonti"></p></div><div id="f-fonti"></div></div><div id="griglia-fonti"></div></section>
+ <div class="griglia">
+  <section class="pn-blocco" id="dati" data-sez="Dati"><h2>Quanto sono freschi i dati</h2><p class="nota">L'ultima data presente nel database.</p><div id="fresco"></div></section>
+  <section class="pn-blocco" id="giri" data-sez="Giro notturno"><h2>Durata del giro notturno</h2><p class="nota" id="n-giri"></p><div class="grafico grafico--basso" id="g-giri"></div><div id="l-giri"></div><div id="d-giri"></div></section>
+ </div>
+
+ <section class="pn-blocco" id="spesa" data-sez="Spesa">
+  <div class="pn-riga"><div><h2>Spesa OpenAI</h2><p class="nota" id="n-costi"></p></div><div id="periodo"></div></div>
+  <div class="cifre cifre--quiete" id="c-costi"></div><div class="grafico" id="g-costi"></div><div id="l-costi"></div><div id="d-costi"></div></section>
+ <section class="pn-blocco" id="chat" data-sez="Chat"><h2>Risposte della chat</h2><p class="nota" id="n-chat"></p>
+  <div class="cifre cifre--quiete" id="c-chat"></div><div class="grafico grafico--basso" id="g-chat"></div><div id="l-chat"></div><div id="d-chat"></div></section>
 
  <div class="griglia">
-  <section class="pn-blocco largo"><h2>Ultimo giro notturno</h2><p class="nota">Parte ogni notte alle 01:30 UTC, cioè alle 02:30 di Roma con l'ora solare. Se finisce male arriva una mail a segnalazioni@parliamentrag.it.</p><div id="giro"></div></section>
-  <section class="pn-blocco largo"><h2>Giri nel periodo</h2><p class="nota" id="n-giri"></p><div id="giri"></div></section>
+  <section class="pn-blocco" id="server" data-sez="Server"><h2>Server</h2><p class="nota" id="n-server"></p><div id="macchina"></div></section>
+  <section class="pn-blocco" id="backup" data-sez="Backup"><h2>Backup</h2><p class="nota" id="n-backup"></p><div id="d-backup"></div></section>
  </div>
-
- <div class="griglia">
-  <section class="pn-blocco"><h2>Chat nel periodo</h2><p class="nota">Domande dal sito e fascicoli, giorno per giorno.</p>
-   <div class="grafico" id="g-chat"><svg role="img" aria-label="Domande ed errori per giorno"></svg></div><div id="l-chat"></div><div id="chat"></div></section>
-  <section class="pn-blocco"><h2>Costi nel periodo</h2><p class="nota">Chat, fascicoli e traduzioni ai prezzi del listino; i vettori sono una stima dai token. Grafico e dettagli anche in Statistiche.</p><div id="costi"></div></section>
- </div>
- <section class="pn-blocco"><h2>Errori della chat nel periodo</h2><p class="nota">Il messaggio tecnico dell'errore. La domanda non si vede.</p><div id="errori"></div></section>
-
- <div class="griglia">
-  <section class="pn-blocco"><h2>Quanto sono freschi i dati</h2><p class="nota">L'ultima data presente nel database, per ramo.</p><h3>Sedute</h3><div id="sedute"></div><h3>Votazioni</h3><div id="voti"></div><h3>Atti</h3><div id="atti"></div></section>
-  <section class="pn-blocco"><h2>Database</h2><div id="db"></div></section>
- </div>
-
- <div class="griglia">
-  <section class="pn-blocco"><h2>Server</h2><p class="nota">La VPS adesso.</p><div id="macchina"></div></section>
-  <section class="pn-blocco"><h2>Container</h2><div id="container"></div></section>
-  <section class="pn-blocco"><h2>Backup notturno</h2><p class="nota">Le ultime righe del registro del backup (00:45 UTC).</p><div id="backup"></div></section>
- </div>
+ <section class="pn-blocco" id="copre" data-sez="Copertura"><h2>Copertura del Parlamento</h2><p class="nota" id="n-copertura"></p><div id="copertura"></div></section>
+ <section class="pn-blocco" id="database" data-sez="Database"><h2>Database</h2><p class="nota" id="n-db"></p><div id="db"></div></section>
 </main>
 <script src="/js/pannello.js"></script>
 <script>
 const { $, esc, num, usd, gb, data, quando, durata } = P;
-const fa = (t, adesso) => durata(adesso - (typeof t === "number" ? t : Date.parse(t) / 1000)) + " fa";
-const giorniDa = (d) => d ? Math.floor((Date.now() - new Date(String(d).slice(0, 10) + "T12:00:00")) / 864e5) : null;
+const giorniDa = (d) => d ? Math.round((Date.parse(P.oggi() + "T12:00:00") - Date.parse(String(d).slice(0, 10) + "T12:00:00")) / 864e5) : null;
 const RAMI = { camera: "Camera", senato: "Senato" };
-const TIPI = { assembly_verbatim: "Aula, resoconto stenografico", assembly_agenda: "Aula, ordine del giorno", committee_summary: "Commissioni, resoconto sommario", committee_verbatim: "Commissioni, resoconto stenografico" };
-const ESITI = { ok: ["ok", "riuscito"], errore: ["ko", "errore"], saltato: ["att", "saltato"], parziale: ["att", "parziale"], in_corso: ["", "in corso"], interrotto: ["ko", "interrotto"] };
+const ESITI = { ok: ["ok", "Riuscito"], errore: ["ko", "Errore"], saltato: ["att", "Saltato"], parziale: ["att", "Parziale"], bloccato: ["ko", "Non caricato"], in_corso: ["", "In corso"], interrotto: ["ko", "Interrotto"] };
 const esito = (e) => P.stato(...(ESITI[e] || ["", e || "–"]));
-const dataBackup = (r) => Date.parse(r.slice(0, 19).replace(" ", "T") + "Z") / 1000;
-// disco e memoria: pieni è male; una copertura (neutro) no
-const riempi = (f, titolo, valore, neutro) => `<div class="riempi ${neutro ? "neutro" : f > .9 ? "ko" : f > .8 ? "att" : ""}"><div class="riempi__testa"><b>${titolo}</b><span>${valore}</span></div><div class="riempi__barra"><i style="width:${(100 * Math.min(1, f)).toFixed(1)}%"></i></div></div>`;
+const elencoIt = (xs) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} e ${xs.at(-1)}`;
+const riempi = (f, titolo, valore, neutro) => `<div class="riempi ${neutro ? "" : f > .9 ? "ko" : f > .8 ? "att" : ""}"><div class="riempi__testa"><b>${titolo}</b><span>${valore}</span></div><div class="riempi__barra"><i style="width:${(100 * Math.min(1, f)).toFixed(1)}%"></i></div></div>`;
+const dalGiorno = (t) => `${data(t * 1000)}, ${P.giorniFa(giorniDa(new Date(t * 1000).toLocaleDateString("sv")))}`;
 
-function avvisi(d) {
-  const a = [], m = d.macchina || {}, g = m.giri?.ultimo, dati = d.dati || {}, k = d.costi || {}, ad = d.adesso;
-  if (m.mancante) a.push(["ko", "<b>Manca la fotografia della VPS.</b> Il cron di <code>pipeline sistema</code> non gira: server, giri e backup qui sotto sono vuoti."]);
-  else if (m.eta_minuti > 30) a.push(["att", `<b>Fotografia della VPS vecchia di ${m.eta_minuti} minuti.</b> Il cron dovrebbe riscriverla ogni 10.`]);
-  if (g) {
-    if (g.esito !== "ok") a.push([g.esito === "parziale" ? "att" : "ko", `<b>Giro del ${quando(g.inizio)}: ${esc(ESITI[g.esito]?.[1] || g.esito)}.</b> ${num(g.errori)} ${g.errori === 1 ? "passo" : "passi"} in errore e ${num(g.saltati)} ${g.saltati === 1 ? "saltato" : "saltati"}: dettagli in «Ultimo giro notturno».`]);
-    if (ad - g.inizio > 30 * 3600) a.push(["ko", `<b>Stanotte il giro non è partito.</b> L'ultimo è di ${fa(g.inizio, ad)}.`]);
+/* ---------- che cosa non va: le cause del giro, poi il resto ---------- */
+function problemi(d) {
+  const a = [], m = d.macchina || {}, g = m.giri?.ultimo, dati = d.dati || {}, k = d.costi || {}, ad = d.adesso, x = d.giro || {};
+  const agg = (s, titolo, testo = "", quando = "", dett = "", chiave = titolo) => a.push({ s, titolo, testo, quando, dett, chiave });
+  if (dati.errore) agg("ko", "Il database non risponde", esc(dati.errore));
+  if (m.mancante) agg("ko", "Manca la fotografia della VPS", "Il cron di <code>pipeline sistema</code> non gira: server, giri e backup sono vuoti.");
+  else if (m.eta_minuti > 30) agg("att", `La fotografia della VPS ha ${num(m.eta_minuti)} minuti`, "Il cron dovrebbe riscriverla ogni 10.");
+  if (g && ad - g.inizio > 30 * 3600) agg("ko", "L'ultimo giro notturno non è partito", `Il più recente è di ${quando(g.inizio)}.`);
+  if (g?.esito === "bloccato") agg("ko", "I dati nuovi non sono stati caricati", "Si è fermato un passo da cui dipende il database: il sito mostra ancora i dati del giro prima.", quando(g.inizio));
+  for (const c of x.cause || []) {
+    const altre = c.ferme.filter((f) => f !== c.fonte), notti = c.ultimo_ok ? giorniDa(new Date(c.ultimo_ok * 1000).toLocaleDateString("sv")) : null;
+    agg(notti > 2 || altre.length > 2 ? "ko" : "att", `${esc(c.fonte)}: ${esc(c.motivo)}`, altre.length ? `Ferma anche ${esc(elencoIt(altre))}.` : "", c.ultimo_ok ? `riuscito l'ultima volta: ${dalGiorno(c.ultimo_ok)}` : "mai riuscito", `<p><code>${esc(c.passo)}</code></p><pre>${esc(c.dettaglio)}</pre>`, c.passo);
   }
-  for (const q of m.quarantena || []) a.push(["att", `<b>File in quarantena dal ${quando(q.quando)}:</b> ${esc(q.percorso)} non è stato caricato (fase «${esc(q.fase)}», errore: ${esc(q.motivo)}). Si riprova da solo al prossimo giro.`]);
-  const disco = m.macchina?.disco; if (disco && disco.usato / disco.totale > .8) a.push([disco.usato / disco.totale > .9 ? "ko" : "att", `<b>Disco della VPS pieno ${String(Math.round(100 * disco.usato / disco.totale)).startsWith("8") ? "all'" : "al "}${num(100 * disco.usato / disco.totale)}%.</b> Restano ${gb(disco.libero)}.`]);
-  const mem = m.macchina?.memoria; if (mem && mem.swap_totale && (mem.swap_totale - mem.swap_libero) / mem.swap_totale > .5) a.push(["att", `<b>Swap oltre la metà:</b> ${gb(mem.swap_totale - mem.swap_libero)} in uso. La memoria non basta.`]);
-  for (const c of (m.container || []).filter((c) => c.nome.startsWith("piattaforma-") && c.attivo !== "running")) a.push(["ko", `<b>Container spento:</b> ${esc(c.nome)} (${esc(c.stato)}).`]);
-  if (m.backup?.fallito) a.push(["ko", "<b>Backup fallito</b> nell'ultimo giro: vedi le righe del registro in fondo."]);
-  const ub = (m.backup?.righe || []).at(-1); if (ub && ad - dataBackup(ub) > 30 * 3600) a.push(["att", `<b>Nessun backup recente.</b> L'ultimo è di ${fa(dataBackup(ub), ad)}.`]);
-  for (const r of ["camera", "senato"]) {
-    const s = (dati.sedute || []).find((x) => x.ramo === r && x.tipo === "assembly_verbatim"), v = (dati.voti || []).find((x) => x.ramo === r);
-    if (s && v && giorniDa(s.ultima_tenuta) - giorniDa(v.ultima) > 3) a.push(["att", `<b>${RAMI[r]}: mancano resoconti d'Aula.</b> I voti arrivano al ${data(v.ultima)}, i resoconti solo al ${data(s.ultima_tenuta)}.`]);
-  }
-  // un passo può finire «ok» senza portare niente di nuovo: le commissioni ferme mentre l'Aula lavora si vedono qui
-  for (const r of ["camera", "senato"]) {
-    const s = (dati.sedute || []).find((x) => x.ramo === r && x.tipo === "committee_summary"), v = (dati.voti || []).find((x) => x.ramo === r);
-    if (s && v && giorniDa(s.ultima_tenuta) - giorniDa(v.ultima) > 3) a.push(["att", `<b>${RAMI[r]}: resoconti delle commissioni fermi.</b> I voti arrivano al ${data(v.ultima)}, le commissioni solo al ${data(s.ultima_tenuta)}.`]);
-  }
-  const vuote = (d.copertura?.voci || []).flatMap((v) => Object.entries(v.rami).filter(([, x]) => x.vuoto).map(([r]) => `${v.nome} (${RAMI_C[r]})`));
-  if (vuote.length) a.push(["att", `<b>Copertura: ${num(vuote.length)} ${vuote.length === 1 ? "voce data per fatta non ha" : "voci date per fatte non hanno"} righe nel database.</b> ${esc(vuote.slice(0, 3).join("; "))}${vuote.length > 3 ? "…" : ""}`]);
-  if (dati.errore) a.push(["ko", `<b>Il database non risponde</b> (${esc(dati.errore)}).`]);
-  if (dati.vettori?.aperti && ad - Date.parse(dati.vettori.ultimo_invio) / 1000 > 26 * 3600) a.push(["att", `<b>${num(dati.vettori.aperti)} batch di vettori aperti da più di un giorno.</b> OpenAI non li ha ancora restituiti.`]);
-  if (k.oggi > .8 * k.tetto) a.push([k.oggi >= k.tetto ? "ko" : "att", `<b>Spesa di oggi ${usd(k.oggi)} su ${usd(k.tetto, 0)} di tetto.</b>${k.oggi >= k.tetto ? " La chat è ferma fino a domani." : ""}`]);
-  const og = (d.chat?.per_giorno || []).find((x) => String(x.giorno) === P.oggi()); if (og && og.domande >= 10 && og.errori / og.domande > .05) a.push(["att", `<b>Oggi il ${num(100 * og.errori / og.domande)}% delle domande è finito con un errore.</b>`]);
-  if (d.chat?.oltre_2_minuti) a.push(["att", `<b>${num(d.chat.oltre_2_minuti)} risposte hanno superato i 2 minuti</b> nel periodo scelto.`]);
-  $("#avvisi").innerHTML = (a.length ? a : [["ok", "<b>Tutto in ordine.</b>"]]).map(([s, t]) => `<li class="${s}"><i></i><span>${t}</span></li>`).join("");
-  return a;
+  for (const q of x.quarantena || []) agg("att", `${esc(q.fonte)}: ${P.plurale(q.file, "file tenuto", "file tenuti")} fuori dal database`, `Motivo: ${esc(q.motivo)}. Restano i dati di prima e si riprova a ogni giro.`, "", `<pre>${esc(q.esempi.join("\n"))}${q.file > q.esempi.length ? `\n… e altri ${q.file - q.esempi.length}` : ""}</pre>`, "q" + q.fonte + q.motivo);
+  const disco = m.macchina?.disco, fd = disco && disco.usato / disco.totale; if (fd > .8) agg(fd > .9 ? "ko" : "att", `Disco della VPS pieno: ${num(100 * fd)}%`, `Restano ${gb(disco.libero)}.`);
+  const mem = m.macchina?.memoria; if (mem?.swap_totale && (mem.swap_totale - mem.swap_libero) / mem.swap_totale > .5) agg("att", "La memoria non basta", `${gb(mem.swap_totale - mem.swap_libero)} di swap in uso.`);
+  for (const c of (m.container || []).filter((c) => c.nome.startsWith("piattaforma-") && c.attivo !== "running")) agg("ko", `Container spento: ${esc(c.nome)}`, esc(c.stato));
+  const ub = m.backup?.notti?.at(-1); if (m.backup?.fallito) agg("ko", "L'ultimo backup è fallito", "Le righe del registro sono in «Backup».", ub ? data(ub.giorno) : ""); else if (ub && giorniDa(ub.giorno) > 1) agg("att", "Nessun backup recente", "", `l'ultimo: ${data(ub.giorno)}`);
+  const vuote = (d.copertura?.voci || []).flatMap((v) => Object.entries(v.rami).filter(([, y]) => y.vuoto).map(([r]) => `${v.nome} (${RAMI_C[r]})`));
+  if (vuote.length) agg("att", `Copertura: ${P.plurale(vuote.length, "voce data per fatta ma senza righe", "voci date per fatte ma senza righe")}`, esc(vuote.slice(0, 4).join("; ")) + (vuote.length > 4 ? "…" : ""));
+  if (dati.vettori?.aperti && ad - Date.parse(dati.vettori.ultimo_invio) / 1000 > 26 * 3600) agg("att", `${P.plurale(dati.vettori.aperti, "batch di vettori aperto", "batch di vettori aperti")} da più di un giorno`, "OpenAI non li ha ancora restituiti.");
+  if (k.oggi > .8 * k.tetto) agg(k.oggi >= k.tetto ? "ko" : "att", `Spesa di oggi: ${usd(k.oggi)} su ${usd(k.tetto, 0)}`, k.oggi >= k.tetto ? "La chat è ferma fino a domani." : "Al tetto la chat si ferma fino al giorno dopo.");
+  const og = (d.chat?.per_giorno || []).find((y) => y.giorno === P.oggi()); if (og && og.domande >= 10 && og.errori / og.domande > .05) agg("att", `Oggi è finito con un errore il ${P.perc(og.errori, og.domande)} delle domande`, "Gli errori sono in «Risposte della chat».");
+  return a.sort((p, q) => (p.s === "ko" ? 0 : 1) - (q.s === "ko" ? 0 : 1));
+}
+function vediProblemi(a) {
+  P.metti("#cause", a.length ? a.map((x) => `<li class="${x.s}"><i title="${x.s === "ko" ? "Problema" : "Da guardare"}"></i><div><b>${x.titolo}</b>${x.testo ? `<p>${x.testo}</p>` : ""}${x.dett ? P.dettagli(x.chiave, "Dettaglio tecnico", x.dett) : ""}</div><time>${x.quando}</time></li>`).join("") : '<li class="ok"><i></i><div><b>Tutto in ordine</b><p>Nessuna fonte ferma e nessun avviso.</p></div></li>');
 }
 
-function cifre(d, a) {
-  const m = d.macchina || {}, g = m.giri?.ultimo, dati = d.dati || {}, k = d.costi || {}, disco = m.macchina?.disco;
-  const sed = (r) => (dati.sedute || []).find((x) => x.ramo === r && x.tipo === "assembly_verbatim");
-  const ub = (m.backup?.righe || []).at(-1), [commit] = (m.codice?.commit || "").split(" ");
-  const c = [
-    ["Servizio", dati.errore ? "ko" : "ok", dati.errore ? "fermo" : "attivo", commit ? `versione ${esc(commit)}` : ""],
-    ["Giro notturno", !g ? "ko" : g.esito === "ok" ? "ok" : g.esito === "parziale" ? "att" : "ko", g ? esc(ESITI[g.esito]?.[1] || g.esito) : "–", g ? `${quando(g.inizio)}, durata ${durata(g.fine - g.inizio)}` : ""],
-    ["Ultima seduta d'Aula", sed("camera") && giorniDa(sed("camera").ultima_tenuta) <= 7 ? "ok" : "att", sed("camera") ? data(sed("camera").ultima_tenuta) : "–", `Camera · Senato ${sed("senato") ? data(sed("senato").ultima_tenuta) : "–"}`],
-    ["Spesa di oggi", k.oggi >= k.tetto ? "ko" : k.oggi > .8 * k.tetto ? "att" : "ok", usd(k.oggi), `su ${usd(k.tetto, 0)} di tetto · ${num(k.oggi_domande)} domande`],
-    ["Disco della VPS", !disco ? "" : disco.usato / disco.totale > .9 ? "ko" : disco.usato / disco.totale > .8 ? "att" : "ok", disco ? `${num(100 * disco.usato / disco.totale)}%` : "–", disco ? `restano ${gb(disco.libero)}` : ""],
-    ["Backup", m.backup?.fallito ? "ko" : ub ? "ok" : "", m.backup?.fallito ? "fallito" : ub ? "riuscito" : "–", ub ? quando(dataBackup(ub)) : ""],
-  ];
-  $("#cifre").innerHTML = c.map(([n, s, b, sub]) => `<div class="cifra" data-s="${s}"><small>${n}</small><span class="cifra__n cifra__n--medio">${b}</span><small>${sub}</small></div>`).join("");
-  const ko = a.filter(([s]) => s === "ko").length, att = a.filter(([s]) => s === "att").length;
-  $("#sotto").textContent = `Aggiornato alle ${new Date(d.adesso * 1000).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}. Server e giri: fotografia di ${m.eta_minuti ?? "?"} minuti fa. `
-    + (ko || att ? `${ko ? `${ko} ${ko === 1 ? "problema" : "problemi"}` : ""}${ko && att ? " e " : ""}${att ? `${att} ${att === 1 ? "cosa" : "cose"} da guardare` : ""}.` : "Tutto in ordine.");
+function salute(d, a) {
+  const m = d.macchina || {}, g = m.giri?.ultimo, dati = d.dati || {}, k = d.costi || {}, disco = m.macchina?.disco, ff = d.giro?.fonti || [], ub = m.backup?.notti?.at(-1);
+  const veri = ff, ferme = veri.filter((f) => f.notti_ferma), fd = disco ? disco.usato / disco.totale : 0;
+  const c = [["#database", "Sito", dati.errore ? "ko" : "ok", dati.errore ? "Senza dati" : "Attivo", `versione ${esc((m.codice?.commit || "–").split(" ")[0])}`],
+    ["#giri", "Ultimo giro", !g ? "ko" : (ESITI[g.esito] || ["att"])[0], g ? (ESITI[g.esito] || ["", g.esito])[1] : "–", g ? `${quando(g.inizio)}, ${durata(g.fine - g.inizio)}` : ""],
+    ["#fonti", "Fonti", !veri.length ? "" : ferme.length ? (ferme.some((f) => f.notti_ferma > 2) ? "ko" : "att") : "ok", veri.length ? `${veri.length - ferme.length} su ${veri.length}` : "–", ferme.length ? `aggiornate; ${P.plurale(ferme.length, "ferma", "ferme")}` : "tutte aggiornate"],
+    ["#spesa", "Spesa di oggi", k.oggi >= k.tetto ? "ko" : k.oggi > .8 * k.tetto ? "att" : "ok", usd(k.oggi), `tetto ${usd(k.tetto, 0)} · ${P.plurale(k.oggi_domande, "domanda", "domande")}`],
+    ["#server", "Disco", !disco ? "" : fd > .9 ? "ko" : fd > .8 ? "att" : "ok", disco ? `${num(100 * fd)}%` : "–", disco ? `liberi ${gb(disco.libero)}` : ""],
+    ["#backup", "Backup", !ub ? "" : m.backup.fallito ? "ko" : giorniDa(ub.giorno) > 1 ? "att" : "ok", !ub ? "–" : m.backup.fallito ? "Fallito" : ub.peso ? ub.peso.replace(/G$/, " GB").replace(".", ",") : "Riuscito", ub ? `${data(ub.giorno)}, ${P.giorniFa(giorniDa(ub.giorno))}` : ""]];
+  P.metti("#salute", c.map(([h, n, s, b, sub]) => `<a href="${h}">${P.stato(s, n)}<b>${b}</b><small>${sub}</small></a>`).join(""));
+  const cause = d.giro?.cause || [];
+  $("#sotto").textContent = dati.errore ? "Il sito è acceso ma il database non risponde." : !a.length ? "Il sito funziona e tutte le fonti sono aggiornate."
+    : ferme.length ? `Il sito funziona. ${P.plurale(ferme.length, "fonte non si è aggiornata", "fonti non si sono aggiornate")} nell'ultimo giro${cause.length ? `, per ${P.plurale(cause.length, "causa", "cause")}` : ""}.` : `Il sito funziona. ${P.plurale(a.length, "cosa", "cose")} da guardare.`;
+  $("#eta").textContent = `Letto alle ${new Date(d.adesso * 1000).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}${m.eta_minuti != null ? `. Server e giri: ${m.eta_minuti < 1 ? "di adesso" : `di ${m.eta_minuti} min fa`}` : ""}`;
 }
 
-function giro(m, d) {
-  const g = m.giri || {}, passi = g.passi || [], u = g.ultimo;
-  if (!u) { $("#giro").innerHTML = '<p class="vuoto">Nessun giro registrato.</p>'; $("#giri").innerHTML = ""; return; }
-  const strani = passi.filter((p) => p.esito !== "ok" || p.avviso), lenti = [...passi].sort((a, b) => (b.secondi || 0) - (a.secondi || 0)).slice(0, 6);
-  const righe = (ps) => P.tab([["Passo"], ["Esito"], ["Durata", "n"], ["Nota", "lungo"]], ps.map((p) => [`<code>${esc(p.nome)}</code>`, esito(p.esito), durata(p.secondi), esc(p.errore || p.avviso || "")]), "Nessuno.");
-  $("#giro").innerHTML = `<p>${esito(u.esito)} · ${quando(u.inizio)} · durata ${durata(u.fine - u.inizio)} · ${num(u.ok)} passi riusciti su ${num(u.passi)}</p>`
-    + `<h3>Passi in errore, saltati o con un avviso</h3>${righe(strani)}<h3>I passi più lunghi</h3>${righe(lenti)}`
-    + `<button class="mostra" id="tutti" aria-expanded="false">Mostra tutti i ${num(passi.length)} passi</button><div id="tutti_passi" hidden>${righe(passi)}</div>`;
-  $("#tutti").onclick = () => { const h = !$("#tutti_passi").hidden; $("#tutti_passi").hidden = h; $("#tutti").setAttribute("aria-expanded", String(!h)); $("#tutti").textContent = h ? `Mostra tutti i ${num(passi.length)} passi` : "Nascondi"; };
-  const TIPO = { giro: "completo", riprendi: "ripresa", passo: "passi singoli" };
-  const nel = (g.elenco || []).filter((x) => { const k = new Date(x.inizio * 1000).toISOString().slice(0, 10); return k >= String(d.dal) && k <= String(d.al); });
-  $("#n-giri").textContent = `${P.descrivi(String(d.dal), String(d.al)).replace(/^./, (c) => c.toUpperCase())}: ${num(nel.length)} ${nel.length === 1 ? "giro" : "giri"}. «Ripresa» rifà solo i passi falliti di un giro.`;
-  $("#giri").innerHTML = P.tab([["Inizio"], ["Tipo"], ["Esito"], ["Durata", "n"], ["Riusciti", "n"], ["Errori", "n"], ["Saltati", "n"]],
-    nel.map((x) => [quando(x.inizio), TIPO[x.tipo] || esc(x.tipo), esito(x.esito), durata(x.fine ? x.fine - x.inizio : null), num(x.ok), num(x.errori), num(x.saltati)]));
+/* ---------- fonti per notte ---------- */
+let soloFerme = null;
+function fonti(d) {
+  const x = d.giro || {}, tutte = x.fonti || [], stretto = innerWidth < 760, n = stretto ? 14 : 30, notti = (x.notti || []).slice(-n), LETT = { o: "riuscita", e: "errore", s: "saltata", "-": "non c'era ancora" };
+  if (!tutte.length || !notti.length) { P.metti("#griglia-fonti", '<p class="vuoto">La storia dei passi arriva con la prossima fotografia della VPS, entro 10 minuti.</p>'); return; }
+  const problemi = tutte.filter((f) => /[es]/.test(f.esiti.slice(-n))), ferme = tutte.filter((f) => f.notti_ferma);
+  if (soloFerme === null) soloFerme = ferme.length > 0;
+  $("#n-fonti").textContent = `Fonti ed elaborazioni nelle ultime ${notti.length} notti, dalla più vecchia. Una è saltata quando si ferma un'altra da cui dipende.`;
+  P.metti("#f-fonti", `<div class="cm-filtro" role="group" aria-label="Quali fonti mostrare"><button type="button" aria-pressed="${soloFerme}" data-f="1">Ferme <span>${ferme.length}</span></button><button type="button" aria-pressed="${!soloFerme}" data-f="0">Tutte <span>${tutte.length}</span></button></div>`);
+  $("#f-fonti").onclick = (e) => { const b = e.target.closest("button"); if (b) { soloFerme = b.dataset.f === "1"; fonti(d); $(`#f-fonti [data-f="${b.dataset.f}"]`).focus(); } };
+  const riga = (f) => `<div class="pn-fonti__r ${f.notti_ferma ? "ferma" : ""}"><span title="${esc(f.nome)}">${esc(f.nome)}</span><div class="pn-notti" role="img" aria-label="${esc(f.nome)}: ${f.notti_ferma ? `ferma da ${f.notti_ferma} notti` : "aggiornata"}">${[...f.esiti.slice(-n)].map((c, i) => `<i class="${c}" data-tip="${esc(f.nome)}\n${data(notti[i] * 1000)}: ${LETT[c]}"></i>`).join("")}</div><span>${f.notti_ferma ? `ferma da ${P.plurale(f.notti_ferma, "notte", "notti")}` : "aggiornata"}</span></div>`;
+  const vedi = soloFerme ? ferme : tutte, titoli = { camera: "Camera", senato: "Senato", comune: "Elaborazione" };
+  P.metti("#griglia-fonti", vedi.length ? `<div class="pn-fonti">${Object.keys(titoli).map((r) => { const xs = vedi.filter((f) => f.ramo === r); return xs.length ? `<h3>${titoli[r]}</h3>${xs.map(riga).join("")}` : ""; }).join("")}
+    <div class="pn-fonti__r date"><span></span><div class="pn-notti pn-notti--date">${notti.map((t, i) => `<span>${i % 7 === 0 ? data(t * 1000) : ""}</span>`).join("")}</div><span></span></div></div>
+    <div class="pn-fonti-leg notti-leg">${[["o", "Riuscita"], ["e", "Errore"], ["s", "Saltata"], ["", "Non c'era ancora"]].map(([c, t]) => `<span class="fl"><span class="pn-notti"><i class="${c}"></i></span>${t}</span>`).join("")}</div>` : '<p class="vuoto">Nessuna fonte ferma: stanotte si sono aggiornate tutte.</p>');
 }
 
-function dati(d) {
-  if (d.errore) { $("#sedute").innerHTML = `<p class="vuoto">Il database non risponde: ${esc(d.errore)}</p>`; return; }
-  $("#sedute").innerHTML = P.tab([["Ramo"], ["Tipo"], ["Ultima tenuta", "n"], ["Prossima prevista", "n"], ["Sedute", "n"]],
-    (d.sedute || []).map((s) => [RAMI[s.ramo] || esc(s.ramo), TIPI[s.tipo] || esc(s.tipo), data(s.ultima_tenuta), s.prossima ? data(s.prossima) : "–", num(s.sedute)]));
-  $("#voti").innerHTML = P.tab([["Ramo"], ["Ultima votazione", "n"], ["Votazioni negli ultimi 30 giorni", "n"]], (d.voti || []).map((v) => [RAMI[v.ramo], data(v.ultima), num(v.ultimi_30_giorni)]));
-  $("#atti").innerHTML = P.tab([["Ramo"], ["Ultimo presentato", "n"], ["Ultimo cambio di stato", "n"], ["Ultima legge", "n"]], (d.atti || []).map((a) => [RAMI[a.ramo], data(a.ultimo_presentato), data(a.ultimo_cambio), data(a.ultima_legge)]));
-  const r = d.righe || {}, v = d.vettori || {};
-  const NOMI = { person: "Persone", sitting: "Sedute", agenda_item: "Punti all'ordine del giorno", speech: "Interventi", vote: "Votazioni", ballot: "Voti dei singoli parlamentari", act: "Atti", act_text: "Testi degli atti", amendment: "Emendamenti", document: "Documenti", reaction: "Reazioni in Aula", video: "Video", passage: "Brani per la ricerca", passage_vector: "Brani con il vettore" };
-  $("#db").innerHTML = `<div class="cifre"><div class="cifra"><small>Peso</small><span class="cifra__n cifra__n--medio">${gb(d.peso)}</span></div><div class="cifra"><small>Ultimo caricamento</small><span class="cifra__n cifra__n--medio">${quando(d.caricato)}</span></div></div>`
-    + (v.brani ? riempi(1 - v.mancanti / v.brani, "Brani pronti per la ricerca per significato", `${num(100 * (1 - v.mancanti / v.brani), 1)}%, mancano ${num(v.mancanti)}`, true)
-      + `<p class="nota">Lo stesso testo si calcola una volta sola: si contano i brani diversi. I vettori dei brani nuovi si calcolano ogni notte, fino a 5 $ a notte, e arrivano la notte dopo.</p>` : "")
-    + P.tab([["Tabella"], ["Righe (stima)", "n"]], Object.keys(NOMI).filter((k) => k in r).map((k) => [NOMI[k], num(r[k])]))
-    + `<p class="nota" style="margin-top:12px">Vettori: ${num(v.aperti)} batch in attesa da OpenAI, ${num(v.con_errore)} con errore. Ultimo invio ${quando(v.ultimo_invio)}, ultima raccolta ${quando(v.ultima_raccolta)}.</p>`;
+/* ---------- freschezza: la data e se la fonte che la porta sta funzionando ---------- */
+function fresco(d) {
+  const x = d.dati || {}; if (x.errore) { P.metti("#fresco", `<p class="vuoto">Il database non risponde: ${esc(x.errore)}</p>`); return; }
+  const f = Object.fromEntries((d.giro?.fonti || []).map((y) => [y.fonte, y])), sed = (r, t, c = "ultima_tenuta") => (x.sedute || []).find((s) => s.ramo === r && s.tipo === t)?.[c];
+  const da = (xs, r, c) => (xs || []).find((y) => y.ramo === r)?.[c];
+  const RIGHE = [["Resoconti d'Aula", (r) => sed(r, "assembly_verbatim"), { camera: "camera_resoconti", senato: "senato_resoconti" }],
+    ["Votazioni", (r) => da(x.voti, r, "ultima"), { camera: "camera_voti", senato: "senato_voti" }],
+    ["Sommari delle commissioni", (r) => sed(r, "committee_summary"), { camera: "camera_bollettino", senato: "senato_sommari" }],
+    ["Stenografici delle commissioni", (r) => sed(r, "committee_verbatim"), { camera: "camera_stenografici_commissioni", senato: "senato_stenografici_commissioni" }],
+    ["Atti presentati", (r) => da(x.atti, r, "ultimo_presentato"), { camera: "camera_atti", senato: "senato_ddl" }],
+    ["Prossima seduta d'Aula", (r) => sed(r, "assembly_agenda", "prossima"), { camera: "camera_odg", senato: "senato_odg" }]];
+  const cella = (v, y) => { const g = giorniDa(v), ferma = y?.notti_ferma; if (g > 0 && y?.fonte?.endsWith("_odg")) return "<small>non ancora in calendario</small>"; return v ? `<b>${data(v)}</b><small>${g < 0 ? `fra ${P.plurale(-g, "giorno", "giorni")}` : P.giorniFa(g)}</small>${ferma ? `<br>${P.stato(ferma > 2 ? "ko" : "att", "fonte ferma")}` : ""}` : "<small>–</small>"; };
+  P.metti("#fresco", `<table class="pn-fresco"><thead><tr><th></th><th>Camera</th><th>Senato</th></tr></thead><tbody>${RIGHE.map(([n, v, p]) => `<tr><td>${n}</td>${["camera", "senato"].map((r) => `<td>${cella(v(r), f[p[r]])}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
 }
 
+/* ---------- giri ---------- */
+function giri(d) {
+  const g = d.macchina?.giri || {}, passi = d.giro?.passi || [], tutti = (g.elenco || []).filter((x) => x.tipo === "giro" && x.fine).slice(0, innerWidth < 760 ? 14 : 30).reverse();
+  if (!tutti.length) { P.metti("#d-giri", '<p class="vuoto">Nessun giro registrato.</p>'); return; }
+  $("#n-giri").textContent = "Parte alle 01:30 UTC, le 02:30 di Roma con l'ora solare. Se finisce male arriva una mail a segnalazioni@parliamentrag.it.";
+  const min = (x) => (x.fine - x.inizio) / 60, col = tutti.map((x, k) => ({ k, etichetta: data(x.inizio * 1000), titolo: `${quando(x.inizio)}: ${(ESITI[x.esito] || ["", x.esito])[1].toLowerCase()}, ${x.ok} passi su ${x.passi}` }));
+  const S = [["Riuscito", "var(--ok)", ["ok"]], ["Parziale", "var(--av)", ["parziale"]], ["Non caricato", "var(--no)", ["bloccato", "errore", "interrotto"]]].map(([nome, colore, e]) => ({ nome, colore, v: (k) => e.includes(tutti[k].esito) ? min(tutti[k]) : 0 }));
+  P.colonne("#g-giri", { colonne: col, serie: S.map((s) => ({ ...s })), formato: (v) => v ? `${num(v)} min` : "0", nome: "Durata dei giri notturni" });
+  P.metti("#l-giri", P.legenda(S));
+  const righe = (ps) => P.tab([["Passo"], ["Esito"], ["Durata", "n"], ["Nota", "lungo"]], ps.map((p) => [esc(p.titolo) + `<br><small style="color:var(--t3)"><code>${esc(p.nome)}</code></small>`, esito(p.esito), durata(p.secondi), esc(p.motivo || p.avviso || (p.esito === "saltato" ? "dipende da un passo non riuscito" : ""))]), "Nessuno.");
+  const lenti = [...passi].sort((a, b) => (b.secondi || 0) - (a.secondi || 0)).slice(0, 8);
+  P.metti("#d-giri", P.dettagli("lenti", "I passi più lunghi di stanotte", P.classifica("lenti", lenti, [["Durata", (r) => durata(r.secondi)]], { valore: (r) => r.secondi || 0, nome: (r) => r.titolo }))
+    + P.dettagli("passi", `Tutti i ${num(passi.length)} passi di stanotte`, righe(passi))
+    + P.dettagli("altri", "Ultimi giri, riprese comprese", P.tab([["Inizio"], ["Tipo"], ["Esito"], ["Durata", "n"], ["Riusciti", "n"]], (g.elenco || []).map((x) => [quando(x.inizio), { giro: "completo", riprendi: "ripresa", passo: "passi singoli" }[x.tipo] || esc(x.tipo), esito(x.esito), durata(x.fine ? x.fine - x.inizio : null), `${num(x.ok)} su ${num(x.passi)}`]))));
+}
+
+/* ---------- spesa e chat, nel periodo scelto ---------- */
+const cifre = (xs) => xs.map(([n, b, s]) => `<div class="cifra"><small>${n}</small><span class="cifra__n">${b}</span>${s ? `<small>${s}</small>` : ""}</div>`).join("");
+const giorniCol = (d) => P.giorni(d.dal, d.al).map((g) => ({ k: g, etichetta: data(g), titolo: data(g, true), parziale: g === P.oggi() }));
+function spesa(d) {
+  const k = d.costi || {}, v = k.vettori || {}, oggi = new Date(), fine = new Date(oggi.getFullYear(), oggi.getMonth() + 1, 0).getDate(), media = (k.settimana || 0) / 7;
+  $("#n-costi").textContent = `Ai prezzi del listino, contata dal ${data(k.dal, true)}. I vettori della ricerca sono una stima dai token.`;
+  P.metti("#c-costi", cifre([[`Nel periodo`, usd((k.periodo || 0) + (v.dollari || 0)), P.descrivi(d.dal, d.al)], [`A ${oggi.toLocaleDateString("it-IT", { month: "long" })}, finora`, usd(k.mese), "vettori esclusi"],
+    ["A fine mese, di questo passo", usd((k.mese || 0) + media * (fine - oggi.getDate()), 0), `con ${usd(media)} al giorno, media degli ultimi 7`], ["Da sempre", usd((k.sempre || 0) + (v.dollari_sempre || 0)), "vettori compresi"]]));
+  const per = Object.fromEntries((k.per_giorno || []).map((g) => [g.giorno, g])), altro = (g) => Math.max(0, (per[g]?.api || 0) - (per[g]?.chat || 0) - (per[g]?.fascicoli || 0)) + (per[g]?.vettori || 0);
+  const S = [{ nome: "Chat", colore: "var(--c1)", v: (g) => per[g]?.chat || 0 }, { nome: "Fascicoli", colore: "var(--c2)", v: (g) => per[g]?.fascicoli || 0 }, { nome: "Vettori, traduzioni e prove", colore: "var(--c3)", v: altro }];
+  const max = Math.max(...giorniCol(d).map((c) => S.reduce((a, s) => a + s.v(c.k), 0)), 0);
+  P.colonne("#g-costi", { colonne: giorniCol(d), serie: S, formato: (x) => usd(x, x && x < 10 ? 2 : 0), picco: true, soglia: max > .4 * k.tetto ? { v: k.tetto, nome: `Tetto della chat: ${usd(k.tetto, 0)} al giorno`, dentro: true } : null, nome: "Spesa per giorno" });
+  P.metti("#l-costi", P.legenda(S));
+  P.metti("#d-costi", `<h3>Quanto costa una domanda</h3>${P.tab([["Uso"], ["Domande", "n"], ["Spesa", "n"], ["Una domanda", "n"]], (k.modelli || []).map((m) => [esc(m.voce), num(m.domande), usd(m.dollari), `${num(m.centesimi, 1)} cent`]))}
+    <p class="nota" style="margin-top:12px">Limiti: ${num(d.limiti?.domande_ora)} domande l'ora per visitatore, ${usd(d.limiti?.dollari_giorno, 0)} al giorno in tutto. Vettori nel periodo: ${usd(v.dollari)} per ${num(v.token)} token (${esc(v.modello || "")}).</p>`);
+}
+function chat(d) {
+  const c = d.chat || {}, ch = d.costi?.chat || {}, per = Object.fromEntries((c.per_giorno || []).map((g) => [g.giorno, g]));
+  $("#n-chat").textContent = `Domande dal sito e fascicoli, ${P.descrivi(d.dal, d.al)}. Il periodo si sceglie sopra, in «Spesa OpenAI».`;
+  P.metti("#c-chat", ch.domande ? cifre([["Domande", num(ch.domande), "fascicoli compresi"], ["Tempo di risposta tipico", `${num(ch.secondi_mediana)} s`, "la metà arriva prima"], ["Nove su dieci entro", `${num(ch.secondi_p90)} s`, `${P.plurale(c.oltre_2_minuti, "risposta", "risposte")} oltre i 2 minuti`], ["Finite con un errore", num(ch.errori), P.perc(ch.errori, ch.domande)]]) : "");
+  const S = [{ nome: "Riuscite", colore: "var(--c1)", v: (g) => (per[g]?.domande || 0) - (per[g]?.errori || 0) }, { nome: "Finite con un errore", colore: "var(--no)", v: (g) => per[g]?.errori || 0 }];
+  P.colonne("#g-chat", { colonne: giorniCol(d), serie: S, picco: true, nome: "Risposte per giorno" }); P.metti("#l-chat", P.legenda(S));
+  P.metti("#d-chat", P.dettagli("errori", `Errori nel periodo (${num((c.errori || []).length)})`, P.tab([["Quando"], ["Dove"], ["Dopo", "n"], ["Messaggio tecnico", "lungo"]], (c.errori || []).map((e) => [quando(e.creata), e.modello === "fascicolo" ? "fascicolo" : "chat", durata(e.ms / 1000), esc(e.errore_testo)]), "Nessun errore nel periodo."))
+    + P.dettagli("giorni", "Tempi e spesa giorno per giorno", P.tab([["Giorno"], ["Domande", "n"], ["Errori", "n"], ["Tipico", "n"], ["9 su 10 entro", "n"], ["Spesa", "n"]], (c.per_giorno || []).slice().reverse().map((g) => [data(g.giorno), num(g.domande), num(g.errori), `${num(g.mediana)} s`, `${num(g.p90)} s`, usd(g.dollari)]), "Nessuna domanda nel periodo.")));
+}
+
+/* ---------- server e backup ---------- */
+function server(d) {
+  const m = d.macchina || {}, x = m.macchina || {}, k = x.disco, mem = x.memoria, st = m.storia || [];
+  if (!k) { P.metti("#macchina", '<p class="vuoto">Nessun dato.</p>'); return; }
+  $("#n-server").textContent = [x.acceso_da && `Acceso da ${num(x.acceso_da / 86400)} giorni`, x.carico && `carico ${num(x.carico[2], 2)} su ${num(x.cpu)} CPU negli ultimi 15 minuti`].filter(Boolean).join(", ") + ".";
+  // quanto cresce il disco: dal primo all'ultimo punto della storia, se copre almeno tre giorni
+  const a = st[0], b = st.at(-1), gg = a && b ? (b[0] - a[0]) / 86400 : 0, cresce = gg >= 3 ? (b[1] - a[1]) / gg : null;
+  const perGiorno = Object.values(Object.fromEntries(st.map((p) => [new Date(p[0] * 1000).toLocaleDateString("sv"), p])));
+  P.metti("#macchina", riempi(k.usato / k.totale, "Disco", `${gb(k.usato)} su ${gb(k.totale)}`) + (mem ? riempi(1 - mem.disponibile / mem.totale, "Memoria", `${gb(mem.totale - mem.disponibile)} su ${gb(mem.totale)}`) + (mem.swap_totale ? riempi((mem.swap_totale - mem.swap_libero) / mem.swap_totale, "Swap", `${gb(mem.swap_totale - mem.swap_libero)} su ${gb(mem.swap_totale)}`) : "") : "")
+    + (cresce === null ? '<p class="nota">La storia del disco si raccoglie da quando c\'è questo pannello: fra tre giorni qui si legge quanto cresce.</p>'
+      : `<p class="nota">${cresce > 5e7 ? `Il disco cresce di ${gb(cresce)} al giorno: di questo passo si riempie fra ${P.plurale(Math.round(k.libero / cresce), "giorno", "giorni")}.` : "Il disco non sta crescendo."}</p><div class="grafico grafico--basso" id="g-disco"></div>`)
+    + P.dettagli("container", `Container (${(m.container || []).filter((c) => c.attivo === "running").length} accesi su ${(m.container || []).length})`, P.tab([["Nome"], ["Stato"]], (m.container || []).map((c) => [esc(c.nome), `${P.stato(c.attivo === "running" ? "ok" : c.nome.startsWith("piattaforma-") ? "ko" : "", c.attivo === "running" ? "acceso" : "spento")} <small style="color:var(--t3)">${esc(c.stato)}</small>`]), "Nessun container.")));
+  if (cresce !== null) P.colonne("#g-disco", { colonne: perGiorno.map((p, i) => ({ k: i, etichetta: data(p[0] * 1000), titolo: data(p[0] * 1000, true) })), serie: [{ nome: "Disco usato", colore: "var(--c1)", v: (i) => perGiorno[i][1] / 1e9 }], formato: (v) => `${num(v)} GB`, nome: "Disco usato per giorno" });
+}
+function backup(d) {
+  const b = d.macchina?.backup || {}, xs = b.notti || [], male = xs.filter((n) => n.esito === "errore").length;
+  $("#n-backup").textContent = "Ogni notte alle 00:45 UTC, prima del giro: copia del database fuori dalla VPS.";
+  P.metti("#d-backup", !xs.length ? '<p class="vuoto">Il registro del backup arriva con la prossima fotografia della VPS.</p>' : `<div class="pn-notti">${xs.map((n) => `<i class="${n.esito === "ok" ? "o" : n.esito === "errore" ? "e" : ""}" style="height:36px" data-tip="${data(n.giorno)}: ${n.esito === "ok" ? "riuscito" : n.esito === "errore" ? "non riuscito" : "in corso"}${n.peso ? `, ${n.peso.replace(/G$/, " GB").replace(".", ",")}` : ""}"></i>`).join("")}</div>
+    <p style="margin:12px 0 0;font-size:15px">${male ? `${P.plurale(male, "notte non riuscita", "notti non riuscite")} sulle ultime ${xs.length}.` : `Riuscito in tutte le ultime ${xs.length} notti.`}</p>${P.dettagli("registro", "Ultime righe del registro", `<pre>${esc((b.righe || []).join("\n"))}</pre>`)}`);
+}
+
+function database(d) {
+  const x = d.dati || {}; if (x.errore) { P.metti("#db", `<p class="vuoto">Il database non risponde: ${esc(x.errore)}</p>`); return; }
+  const r = x.righe || {}, v = x.vettori || {}, NOMI = { person: "Persone", sitting: "Sedute", agenda_item: "Punti all'ordine del giorno", speech: "Interventi", vote: "Votazioni", ballot: "Voti dei singoli parlamentari", act: "Atti", act_text: "Testi degli atti", amendment: "Emendamenti", document: "Documenti", reaction: "Reazioni in Aula", video: "Video", passage: "Brani per la ricerca", passage_vector: "Brani con il vettore" };
+  $("#n-db").textContent = `Ultimo caricamento: ${quando(x.caricato)}.`;
+  P.metti("#db", `<div class="cifre cifre--quiete">${cifre([["Peso", gb(x.peso)], ["Interventi", num(r.speech)], ["Votazioni", num(r.vote)], ["Atti", num(r.act)], ["Emendamenti", num(r.amendment)]])}</div>`
+    + (v.brani ? riempi(1 - v.mancanti / v.brani, "Brani pronti per la ricerca per significato", `${num(100 * (1 - v.mancanti / v.brani), 1)}%, ne mancano ${num(v.mancanti)}`, true) : "")
+    + `<p class="nota">I vettori dei brani nuovi si calcolano ogni notte e arrivano la notte dopo. ${num(v.aperti)} batch in attesa da OpenAI, ${num(v.con_errore)} con errore; ultimo invio ${quando(v.ultimo_invio)}, ultima raccolta ${quando(v.ultima_raccolta)}.</p>`
+    + P.dettagli("tabelle", "Righe di ogni tabella (stima)", P.tab([["Tabella"], ["Righe", "n"]], Object.keys(NOMI).filter((k) => k in r).map((k) => [NOMI[k], num(r[k])]))));
+}
+
+/* ---------- copertura ---------- */
 const STATI_C = { fatto: ["ok", "fatto"], parziale: ["att", "parziale"], manca: ["ko", "manca"], non_c_e: ["", "non pubblicato"] };
 const RAMI_C = { camera: "Camera", senato: "Senato", parlamento: "Parlamento" };
 const VALE_C = { fatto: 1, parziale: .5, manca: 0 };
@@ -186,60 +246,32 @@ function copertura(c) {
       + (mostrate.length ? mostrate.sort((x, y) => y.peso - x.peso).map(riga).join("") : `<p class="cm-niente">Niente da fare in quest'area.</p>`) + `</section>`;
   };
   const quanti = voci.filter(daFare).length;
-  $("#copertura").innerHTML = `<div class="cm-cima"><div class="cm-totale"><span class="cifra__n">${num(c.percento, 1)}%</span><small>coperto</small></div>`
+  P.metti("#copertura", `<div class="cm-cima"><div class="cm-totale"><span class="cifra__n">${num(c.percento, 1)}%</span><small>coperto</small></div>`
     + `<div class="cm-riassunto"><div class="cm-tre" role="img" aria-label="${num(k.fatto)} fatte, ${num(k.parziale)} parziali, ${num(k.manca)} mancanti">`
     + `<i class="ok" style="width:${100 * pesi.fatto / tot}%"></i><i class="att" style="width:${100 * pesi.parziale / tot}%"></i><i class="ko" style="width:${100 * pesi.manca / tot}%"></i></div>`
     + `<p class="cm-legenda">${P.stato("ok", `${num(k.fatto)} fatte`)}${P.stato("att", `${num(k.parziale)} parziali`)}${P.stato("ko", `${num(k.manca)} mancanti`)}</p></div>`
     + ["camera", "senato"].filter((r) => c.rami?.[r] != null).map((r) => `<div class="cm-ramo"><small>${RAMI_C[r]}</small><b>${num(c.rami[r], 1)}%</b><div class="cm-barra" aria-hidden="true"><i style="width:${c.rami[r]}%"></i></div></div>`).join("") + `</div>`
-    + `<div class="cm-filtro" role="group" aria-label="Quali voci mostrare"><button type="button" aria-pressed="${soloDaFare}" data-f="1">Da fare <span>${num(quanti)}</span></button><button type="button" aria-pressed="${!soloDaFare}" data-f="0">Tutte <span>${num(voci.length)}</span></button></div>`
+    + P.dettagli("matrice", "Voce per voce, con il perché", `<div class="cm-filtro" role="group" aria-label="Quali voci mostrare"><button type="button" aria-pressed="${soloDaFare}" data-f="1">Da fare <span>${num(quanti)}</span></button><button type="button" aria-pressed="${!soloDaFare}" data-f="0">Tutte <span>${num(voci.length)}</span></button></div>`
     + `<div class="cm-matrice" role="table" aria-label="Copertura voce per voce"><div class="cm-riga cm-colonne" role="row"><div role="columnheader">Voce</div><div role="columnheader">Camera</div><div role="columnheader">Senato</div><div role="columnheader">Perché</div></div>`
-    + aree.map(blocco).join("") + `</div>`;
+    + aree.map(blocco).join("") + `</div>`));
   $("#copertura .cm-filtro").onclick = (ev) => { const b = ev.target.closest("button"); if (!b) return; soloDaFare = b.dataset.f === "1"; copertura(c); };
 }
 
-function chat(c, k, d) {
-  const per = Object.fromEntries((c.per_giorno || []).map((g) => [String(g.giorno), g]));
-  const col = P.giorni(String(d.dal), String(d.al)).map((g) => ({ k: g, etichetta: data(g), titolo: data(g, true) }));
-  const serie = [{ nome: "Risposte riuscite", colore: "var(--s1)", v: (g) => (per[g]?.domande || 0) - (per[g]?.errori || 0) }, { nome: "Finite con un errore", colore: "var(--no)", v: (g) => per[g]?.errori }];
-  P.barre($("#g-chat"), col, serie); $("#l-chat").innerHTML = P.legenda(serie);
-  $("#chat").innerHTML = `<h3>Giorno per giorno</h3>` + P.tab([["Giorno"], ["Domande", "n"], ["Errori", "n"], ["Tempo tipico", "n"], ["9 su 10 entro", "n"], ["Spesa", "n"]],
-    (c.per_giorno || []).slice().reverse().map((g) => [data(g.giorno), num(g.domande), num(g.errori), `${num(g.mediana, 1)} s`, `${num(g.p90, 1)} s`, usd(g.dollari)]), "Nessuna domanda nel periodo.");
-  $("#errori").innerHTML = P.tab([["Quando"], ["Dove"], ["Dopo", "n"], ["Errore", "lungo"]],
-    (c.errori || []).map((e) => [quando(e.creata), e.modello === "fascicolo" ? "fascicolo" : "chat", durata(e.ms / 1000), esc(e.errore_testo)]), "Nessun errore nel periodo.");
-  const v = k.vettori || {}, ch = k.chat || {}, l = window.LIMITI || {};
-  $("#costi").innerHTML = `<div class="cifre"><div class="cifra"><small>Totale nel periodo</small><span class="cifra__n cifra__n--medio">${usd((k.periodo || 0) + (v.dollari || 0))}</span></div><div class="cifra"><small>Una domanda, in media</small><span class="cifra__n cifra__n--medio">${usd(ch.domande ? ch.dollari / ch.domande : 0, 3)}</span></div></div>`
-    + P.tab([["Voce"], ["Spesa", "n"]], [["Chat, fascicoli e traduzioni", usd(k.periodo)], ["Vettori della ricerca (stima)", usd(v.dollari)], ["Da sempre, tutto compreso", usd((k.sempre || 0) + (v.dollari_sempre || 0))]])
-    + `<h3>Per uso</h3>` + P.tab([["Uso"], ["Domande", "n"], ["Spesa", "n"], ["Una domanda", "n"]], (k.modelli || []).map((m) => [esc(m.voce), num(m.domande), usd(m.dollari), `${num(m.centesimi, 1)} centesimi`]))
-    + `<p class="nota" style="margin-top:12px">Limiti della chat: ${num(l.domande_ora)} domande l'ora per visitatore, ${usd(l.dollari_giorno, 0)} di spesa al giorno.</p>`;
-}
-
-function macchina(m) {
-  const x = m.macchina || {}, d = x.disco, mem = x.memoria;
-  $("#macchina").innerHTML = !d ? '<p class="vuoto">Nessun dato.</p>' : riempi(d.usato / d.totale, "Disco", `${gb(d.usato)} su ${gb(d.totale)}`)
-    + (mem ? riempi(1 - mem.disponibile / mem.totale, "Memoria", `${gb(mem.totale - mem.disponibile)} su ${gb(mem.totale)}`)
-      + (mem.swap_totale ? riempi((mem.swap_totale - mem.swap_libero) / mem.swap_totale, "Swap", `${gb(mem.swap_totale - mem.swap_libero)} su ${gb(mem.swap_totale)}`) : "") : "")
-    + P.tab([["Misura"], ["Valore", "n"]], [
-      ...(x.carico ? [["Carico medio, ultimo minuto", `${num(x.carico[0], 2)} su ${num(x.cpu)} CPU`], ["Carico medio, ultimi 15 minuti", num(x.carico[2], 2)]] : []),
-      ...(x.acceso_da ? [["Acceso da", durata(x.acceso_da)]] : []), ["Versione del codice", `<code>${esc((m.codice?.commit || "–").split(" ")[0])}</code>`]]);
-  $("#container").innerHTML = P.tab([["Nome"], ["Stato"]], (m.container || []).map((c) => [esc(c.nome), `${P.stato(c.attivo === "running" ? "ok" : c.nome.startsWith("piattaforma-") ? "ko" : "", c.attivo === "running" ? "acceso" : "spento")} <small style="color:var(--t3)">${esc(c.stato)}</small>`]), "Nessun container.");
-  $("#backup").innerHTML = (m.backup?.righe || []).length ? `<pre>${esc(m.backup.righe.join("\n"))}</pre>` : '<p class="vuoto">Nessun registro del backup.</p>';
-}
-
-let ultimo = null;
+/* ---------- pagina ---------- */
+let ultimo = null, giro = 0;
 function disegna(d) {
-  window.LIMITI = d.limiti || {};
-  const a = avvisi(d);
-  cifre(d, a); copertura(d.copertura); giro(d.macchina || {}, d); dati(d.dati || {}); chat(d.chat || {}, d.costi || {}, d); macchina(d.macchina || {});
+  const a = problemi(d);
+  salute(d, a); vediProblemi(a); fonti(d); fresco(d); giri(d); spesa(d); chat(d); server(d); backup(d); copertura(d.copertura); database(d);
 }
 async function carica(dal, al) {
-  try { ultimo = await P.leggi(`/api/sistema?dal=${dal}&al=${al}`); P.fineScheletro(); disegna(ultimo); }
-  catch (e) { P.fineScheletro(true); if (e.message !== "accesso scaduto") $("#sotto").textContent = "Non riesco a leggere lo stato del sistema. Riprova fra poco."; }
+  const n = ++giro;
+  try { const d = await P.leggi(`/api/sistema?dal=${dal}&al=${al}`); if (n !== giro) return; ultimo = d; P.fineScheletro(); disegna(d); }
+  catch (e) { if (n !== giro) return; if (e.message !== "accesso scaduto") { if (!ultimo) P.fineScheletro(true); $("#sotto").textContent = "Non riesco a leggere lo stato del sistema. Riprovo fra un minuto."; console.error(e); } }
 }
-// al primo caricamento ogni blocco mostra la sua forma; i ricaricamenti ogni minuto tengono i dati che ci sono
-P.scheletro({ "#cifre": ["cifre", 6], "#avvisi": ["avvisi", 2], "#copertura": ["barre", 5], "#giro": ["righe", 3], "#giri": ["tabella", 5],
-  "#chat": ["tabella", 5], "#costi": ["tabella", 4], "#errori": ["tabella", 3], "#sedute": ["tabella", 4], "#voti": ["tabella", 2], "#atti": ["tabella", 2],
-  "#db": ["tabella", 6], "#macchina": ["barre", 3], "#container": ["tabella", 3], "#backup": ["righe", 4] });
-P.testata("sistema");
+// al primo caricamento ogni blocco mostra la sua forma; le riletture ogni minuto tengono i dati che ci sono
+P.scheletro({ "#salute": ["cifre", 6], "#cause": ["elenco", 4], "#griglia-fonti": ["elenco", 8], "#fresco": ["tabella", 6], "#c-costi": ["cifre", 4], "#c-chat": ["cifre", 4],
+  "#macchina": ["barre", 3], "#d-backup": ["elenco", 2], "#copertura": ["barre", 5], "#db": ["barre", 2] });
+P.testata("sistema"); P.indice();
 P.ridisegna = () => ultimo && disegna(ultimo);
 const periodo = P.periodo($("#periodo"), 14, carica);
 addEventListener("resize", () => { clearTimeout(window._r); window._r = setTimeout(P.ridisegna, 150); });

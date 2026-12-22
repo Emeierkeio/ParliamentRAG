@@ -30,13 +30,13 @@ from pydantic import BaseModel, Field
 
 from pipeline.ambiente import env
 
-from . import accesso, agente
-from .db import connessione_sito
+from . import accesso, agente, visite
+from .db import connessione, connessione_sito
+from .rete import ip
 
 # i vettori della ricerca per significato, come in pipeline/vettori.py (che il container web non ha): da tenere allineati
 MODELLO_VETTORI = "text-embedding-3-large"
 DOLLARI_PER_MILIONE = 0.065
-from .rete import ip
 
 router = APIRouter()
 log = logging.getLogger("parliamentrag.statistiche")
@@ -194,7 +194,9 @@ def _costi(c: psycopg.Connection, dal: dt.date, al: dt.date | None = None) -> di
     spesa = c.execute("""
         SELECT coalesce(sum(dollari) FILTER (WHERE giorno BETWEEN %s AND %s), 0)::float AS periodo,
                coalesce(sum(dollari) FILTER (WHERE giorno = current_date), 0)::float AS oggi,
-               coalesce(sum(dollari), 0)::float AS sempre, min(giorno) AS dal
+               coalesce(sum(dollari), 0)::float AS sempre, min(giorno) AS dal,
+               coalesce(sum(dollari) FILTER (WHERE giorno >= date_trunc('month', current_date)), 0)::float AS mese,
+               coalesce(sum(dollari) FILTER (WHERE giorno BETWEEN current_date - 7 AND current_date - 1), 0)::float AS settimana
         FROM sito.spesa""", (dal, al)).fetchone()
     per_giorno = {r["giorno"].isoformat(): {"api": float(r["d"])} for r in c.execute(
         "SELECT giorno, sum(dollari) AS d FROM sito.spesa WHERE giorno BETWEEN %s AND %s GROUP BY 1", (dal, al))}
@@ -215,6 +217,9 @@ def _costi(c: psycopg.Connection, dal: dt.date, al: dt.date | None = None) -> di
                    count(*) AS domande, round(sum(dollari)::numeric, 2)::float AS dollari,
                    round((avg(dollari) * 100)::numeric, 1)::float AS centesimi
             FROM registro.uso_chat WHERE {ROMA} BETWEEN %s AND %s AND {sito} GROUP BY 1 ORDER BY 3 DESC""", (dal, al))]
+        for r in c.execute(f"""SELECT {ROMA} AS giorno, CASE WHEN modello = 'fascicolo' THEN 'fascicoli' ELSE 'chat' END AS uso, sum(dollari)::float AS d
+                               FROM registro.uso_chat WHERE {ROMA} BETWEEN %s AND %s AND {sito} GROUP BY 1, 2""", (dal, al)):
+            per_giorno.setdefault(r["giorno"].isoformat(), {})[r["uso"]] = r["d"] or 0.0
     if esiste("registro.spesa_vettori"):
         prezzo = DOLLARI_PER_MILIONE / 1e6
         for r in c.execute("SELECT giorno, token FROM registro.spesa_vettori WHERE giorno BETWEEN %s AND %s", (dal, al)):
@@ -229,69 +234,44 @@ def _costi(c: psycopg.Connection, dal: dt.date, al: dt.date | None = None) -> di
             "vettori": vettori, "per_giorno": [{"giorno": k, **v} for k, v in sorted(per_giorno.items())]}
 
 
+def _uso_chat(c: psycopg.Connection, dal: dt.date, al: dt.date) -> dict:
+    """Come si usa la chat del sito: conversazioni, strumenti chiamati e parole cercate, dalle viste di schema/sito.sql.
+    Senza domande né risposte, e senza legame con le visite: i filtri del pannello qui non valgono."""
+    esiste = lambda v: c.execute("SELECT to_regclass(%s) IS NOT NULL AS c", (v,)).fetchone()["c"]   # noqa: E731
+    uso, strumenti, ricerche = {}, [], []
+    if esiste("registro.uso_chat"):
+        uso = dict(c.execute(f"""
+            WITH giri AS (SELECT conversazione, count(*) AS n FROM registro.uso_chat
+                          WHERE conversazione IS NOT NULL AND {ROMA} BETWEEN %(dal)s AND %(al)s GROUP BY 1)
+            SELECT count(*) AS conversazioni, coalesce(sum(n), 0)::int AS domande, count(*) FILTER (WHERE n = 1) AS una,
+                   count(*) FILTER (WHERE n BETWEEN 2 AND 3) AS due_tre, count(*) FILTER (WHERE n > 3) AS oltre,
+                   (SELECT count(*) FROM registro.uso_chat WHERE conversazione IS NOT NULL AND lingua = 'en' AND {ROMA} BETWEEN %(dal)s AND %(al)s) AS inglese
+            FROM giri""", {"dal": dal, "al": al}).fetchone())
+    if esiste("registro.uso_strumenti"):
+        strumenti = [dict(r) for r in c.execute(f"""
+            SELECT strumento AS voce, count(*) AS chiamate FROM registro.uso_strumenti
+            WHERE {ROMA} BETWEEN %s AND %s GROUP BY 1 ORDER BY 2 DESC LIMIT 40""", (dal, al))]
+        ricerche = [dict(r) for r in c.execute(f"""
+            SELECT lower(ricerca) AS voce, count(*) AS chiamate FROM registro.uso_strumenti
+            WHERE {ROMA} BETWEEN %s AND %s AND ricerca IS NOT NULL AND ricerca <> '' GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 40""", (dal, al))]
+    return {"uso": uso, "strumenti": strumenti, "ricerche": ricerche}
+
+
 @router.get("/api/statistiche", include_in_schema=False)
 def dati(req: Request, giorni: int = 30, dal: dt.date | None = None, al: dt.date | None = None) -> dict:
+    """I filtri sono parametri con il nome della dimensione (visite.DIMENSIONI): ?fonte=Google&dispositivo=telefono."""
     _login(req)
     dal, al = periodo(giorni, dal, al)
-    giorni = (al - dal).days + 1
+    filtri = {k: v[:200] for k, v in req.query_params.items() if k in visite.DIMENSIONI}
     with connessione_sito() as c:
         if c is None:
             raise HTTPException(503, "statistiche non configurate")
-        per_giorno = c.execute("""
-            SELECT giorno, count(DISTINCT visitatore) FILTER (WHERE evento = 'pagina') AS visitatori,
-                   count(*) FILTER (WHERE evento = 'pagina') AS pagine,
-                   count(*) FILTER (WHERE evento = 'domanda') AS domande, count(*) FILTER (WHERE evento = 'fascicolo') AS fascicoli
-            FROM sito.visita WHERE giorno BETWEEN %s AND %s GROUP BY 1 ORDER BY 1""", (dal, al)).fetchall()
-        # per ora: fino a 7 giorni ora per ora; oltre, il profilo della giornata (le 24 ore sommate su tutto il periodo)
-        linea = giorni <= 7
-        per_ora = c.execute(f"""
-            SELECT to_char(date_trunc('hour', ts AT TIME ZONE 'Europe/Rome'), '{'YYYY-MM-DD"T"HH24' if linea else 'HH24'}') AS ora,
-                   count(DISTINCT (giorno, visitatore)) FILTER (WHERE evento = 'pagina') AS visitatori,
-                   count(*) FILTER (WHERE evento = 'pagina') AS pagine,
-                   count(*) FILTER (WHERE evento = 'domanda') AS domande, count(*) FILTER (WHERE evento = 'fascicolo') AS fascicoli,
-                   count(DISTINCT (giorno, visitatore)) FILTER (WHERE evento = 'pagina' AND lingua IS DISTINCT FROM 'it') AS altre_lingue
-            FROM sito.visita WHERE giorno BETWEEN %s AND %s GROUP BY 1 ORDER BY 1""", (dal, al)).fetchall()
-        adesso = c.execute("SELECT to_char(now() AT TIME ZONE 'Europe/Rome', 'YYYY-MM-DD\"T\"HH24') AS adesso").fetchone()["adesso"]
-        totali = c.execute("""
-            SELECT count(DISTINCT (giorno, visitatore)) FILTER (WHERE evento = 'pagina') AS visitatori,
-                   count(*) FILTER (WHERE evento = 'pagina') AS pagine,
-                   count(*) FILTER (WHERE evento = 'domanda') AS domande, count(*) FILTER (WHERE evento = 'fascicolo') AS fascicoli
-            FROM sito.visita WHERE giorno BETWEEN %s AND %s""", (dal, al)).fetchone()
-
-        def classifica(colonna: str, n: int = 12, filtro: str = "true") -> list[dict]:
-            return [dict(r) for r in c.execute(f"""
-                SELECT coalesce({colonna}, 'non indicato') AS voce, count(DISTINCT (giorno, visitatore)) AS visitatori,
-                       count(*) AS pagine
-                FROM sito.visita WHERE giorno BETWEEN %s AND %s AND evento = 'pagina' AND {filtro}
-                GROUP BY 1 ORDER BY 2 DESC, 3 DESC LIMIT {n}""", (dal, al))]
-
-        # percorsi: la pagina vista per ultima prima di ogni domanda alla chat, e l'ultima pagina del giorno di ogni visitatore
-        arrivi_chat = [dict(r) for r in c.execute("""
-            SELECT coalesce(p.percorso, 'nessuna pagina prima') AS voce, count(DISTINCT (d.giorno, d.visitatore)) AS visitatori,
-                   count(*) AS domande
-            FROM sito.visita d LEFT JOIN LATERAL (
-              SELECT percorso FROM sito.visita p WHERE p.visitatore = d.visitatore AND p.giorno = d.giorno AND p.evento = 'pagina'
-                AND p.ts <= d.ts ORDER BY p.ts DESC LIMIT 1) p ON true
-            WHERE d.giorno BETWEEN %s AND %s AND d.evento = 'domanda' GROUP BY 1 ORDER BY 3 DESC LIMIT 10""", (dal, al))]
-        uscite = [dict(r) for r in c.execute("""
-            SELECT coalesce(percorso, 'non indicato') AS voce, count(*) AS visitatori FROM (
-              SELECT DISTINCT ON (giorno, visitatore) percorso FROM sito.visita WHERE giorno BETWEEN %s AND %s AND evento = 'pagina'
-              ORDER BY giorno, visitatore, ts DESC) u
-            GROUP BY 1 ORDER BY 2 DESC LIMIT 10""", (dal, al))]
-        # strumenti e ricerche della chat: la vista registro.uso_strumenti (schema/sito.sql), senza domande né risposte
-        strumenti, ricerche = [], []
-        if c.execute("SELECT to_regclass('registro.uso_strumenti') IS NOT NULL AS c").fetchone()["c"]:
-            strumenti = [dict(r) for r in c.execute(f"""
-                SELECT strumento AS voce, count(*) AS chiamate FROM registro.uso_strumenti
-                WHERE {ROMA} BETWEEN %s AND %s GROUP BY 1 ORDER BY 2 DESC LIMIT 15""", (dal, al))]
-            ricerche = [dict(r) for r in c.execute(f"""
-                SELECT lower(ricerca) AS voce, count(*) AS chiamate FROM registro.uso_strumenti
-                WHERE {ROMA} BETWEEN %s AND %s AND ricerca IS NOT NULL AND ricerca <> '' GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 20""", (dal, al))]
-        costi = _costi(c, dal, al)
-        return {"dal": dal, "al": al, "giorni": giorni, "per_ora_tipo": "linea" if linea else "profilo", "totali": dict(totali), "costi": costi,
-                "per_giorno": [dict(r) for r in per_giorno],
-                "per_ora": [dict(r) for r in per_ora], "adesso": adesso, "attivi": attivi_ora(), "pagine": classifica("percorso", 15),
-                "provenienze": classifica("provenienza"), "dispositivi": classifica("dispositivo"),
-                "browser": classifica("browser"), "lingue": classifica("lingua"),
-                "paesi": classifica("paese"), "regioni": classifica("regione", 20, "paese = 'IT'"),
-                "arrivi_chat": arrivi_chat, "uscite": uscite, "strumenti": strumenti, "ricerche": ricerche}
+        try:
+            lettura = connessione()                  # i nomi di persone, voti e atti stanno nel database dei dati
+        except (psycopg.Error, KeyError):
+            lettura = None
+        try:
+            return {**visite.raccogli(c, dal, al, filtri, lettura), "attivi": attivi_ora(), "chat": _uso_chat(c, dal, al)}
+        finally:
+            if lettura is not None:
+                lettura.close()

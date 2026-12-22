@@ -1,7 +1,7 @@
 """Pannello del responsabile del sistema: /sistema e i suoi dati (/api/sistema), dietro lo stesso login delle statistiche.
 
 Tre fonti: dati/sistema/stato.json, che il cron della VPS riscrive ogni 10 minuti (`python -m pipeline sistema`: giri,
-quarantena, disco, memoria, container, backup, versione); Postgres con l'utente `lettura` (quanto sono freschi i dati,
+quarantena, disco, memoria, container, backup, versione; api/giro.py ne ricava le fonti ferme e le cause); Postgres con l'utente `lettura` (quanto sono freschi i dati,
 quante righe, batch dei vettori); lo schema `sito` per spesa e chat (registro.uso_chat, senza domande né risposte).
 La copertura del dominio parlamentare viene da copertura.toml (api/copertura.py).
 """
@@ -19,7 +19,7 @@ from fastapi.responses import HTMLResponse
 
 from pipeline.ambiente import env
 
-from . import copertura, statistiche
+from . import copertura, giro, statistiche
 from .db import connessione, connessione_sito
 
 router = APIRouter()
@@ -121,5 +121,11 @@ def dati(req: Request, giorni: int = 14, dal: dt.date | None = None, al: dt.date
             sito = statistiche._costi(c, dal, al)
             chat = _chat(c, dal, al)
             sito["oggi_domande"] = c.execute("SELECT count(*) AS n FROM sito.visita WHERE giorno = current_date AND evento = 'domanda'").fetchone()["n"]
-    return {"adesso": time.time(), "dal": dal, "al": al, "macchina": _stato(), "dati": _dati(), "costi": sito, "chat": chat, "copertura": copertura.copertura(),
+    stato = _stato()
+    racconto = giro.racconta(stato)
+    stato.pop("quarantena", None)                 # al pannello vanno riunite per fonte (racconto), non file per file
+    if "giri" in stato:
+        stato["giri"] = {k: stato["giri"].get(k) for k in ("elenco", "ultimo")}
+    return {"adesso": time.time(), "dal": dal, "al": al, "macchina": stato, "giro": racconto, "dati": _dati(), "costi": sito, "chat": chat,
+            "copertura": copertura.copertura(),
             "limiti": {"domande_ora": int(env("AGENTE_DOMANDE_ORA", "10")), "dollari_giorno": float(env("AGENTE_DOLLARI_GIORNO", "25"))}}
