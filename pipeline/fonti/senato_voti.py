@@ -13,6 +13,7 @@ from __future__ import annotations
 import gzip
 import json
 import time
+import urllib.error
 import urllib.parse
 
 from ..lago import Lago
@@ -81,6 +82,33 @@ def lunghezza_url(q: str) -> int:
     return len(ENDPOINT) + 1 + len(urllib.parse.urlencode({"query": q, "format": "application/sparql-results+json"}))
 
 
+def dividi(g: list[tuple[str, int, int]]) -> list[list[tuple[str, int, int]]]:
+    """Il gruppo in due richieste più piccole: metà dei tratti, o metà delle votazioni se il tratto è uno. Vuoto se
+    resta una sola votazione."""
+    if len(g) > 1:
+        return [g[:len(g) // 2], g[len(g) // 2:]]
+    s, da, a = g[0]
+    m = (da + a) // 2
+    return [[(s, da, m)], [(s, m + 1, a)]] if a > da else []
+
+
+def _voti(g: list[tuple[str, int, int]], chiedi) -> list[dict]:
+    """I voti dei singoli di un gruppo. Un 502 o 504 è il server che non finisce in tempo (dal 18/12/2026 succede con
+    più sedute nella stessa richiesta, mentre una alla volta rispondono): si divide e si riprova. Un 403 o un 503 è
+    un blocco, e risale."""
+    tratti = " UNION ".join(TRATTO.replace("{S}", corto(s)).replace("{DA}", str(da)).replace("{A}", str(a)) for s, da, a in g)
+    try:
+        righe = chiedi(VOTI.replace("{TRATTI}", tratti))
+    except urllib.error.HTTPError as e:
+        parti = dividi(g) if e.code in (502, 504) else []
+        if not parti:
+            raise
+        return [r for p in parti for r in _voti(p, chiedi)]
+    if len(righe) >= 10000:
+        raise RuntimeError(f"voti: risposta tagliata a 10 mila righe ({g[0][0]} {g[0][1]}…)")
+    return righe
+
+
 def _lotto(lotto: list[dict], chiedi) -> dict[str, tuple[list, list]]:
     """Votazioni e voti di un lotto di sedute, per uri della seduta."""
     righe = chiedi(VOTAZIONI.replace("{SEDUTE}", " || ".join(f"?seduta = {corto(s['seduta'])}" for s in lotto)))
@@ -93,11 +121,7 @@ def _lotto(lotto: list[dict], chiedi) -> dict[str, tuple[list, list]]:
     seduta_di = {v["votazione"]: s for s, vs in votazioni.items() for v in vs}
     voti: dict[str, list] = {s["seduta"]: [] for s in lotto}
     for g in gruppi(numeri):
-        tratti = " UNION ".join(TRATTO.replace("{S}", corto(s)).replace("{DA}", str(da)).replace("{A}", str(a)) for s, da, a in g)
-        blocco = chiedi(VOTI.replace("{TRATTI}", tratti))
-        if len(blocco) >= 10000:
-            raise RuntimeError(f"voti: risposta tagliata a 10 mila righe ({g[0][0]} {g[0][1]}…)")
-        for r in blocco:
+        for r in _voti(g, chiedi):
             voti[seduta_di[r["v"]]].append(r)
     for vs in voti.values():
         vs.sort(key=lambda r: (int(r["n"]), r["senatore"], r["p"]))

@@ -1,11 +1,14 @@
 """I voti OSR di una seduta del Senato diventano votazioni e voti dei singoli, e i conti tornano (seduta 469, 28/10/2026)."""
 
+import re
 import unittest
+import urllib.error
 from collections import Counter
 from pathlib import Path
 
 from pipeline.carica.postgres import script_voti
 from pipeline.controlli.uscite import _regole_voti, avvisi_voti
+from pipeline.fonti import senato_voti as fonte
 from pipeline.trasforma.senato_voti import _tipo, trasforma
 
 CORPO = (Path(__file__).parent / "fixtures" / "senato_voti_sed0469.json.gz").read_bytes()
@@ -33,6 +36,36 @@ class TestSenatoVoti(unittest.TestCase):
         self.assertIn("group_at(b.person, x.date)", s)  # il gruppo del senatore dall'anagrafica alla data
         self.assertEqual((_tipo("Votazione finale"), _tipo("Questione di fiducia"), _tipo("Mozione di sfiducia individuale")),
                          ("final", "confidence", "motion"))
+
+
+class TestScaricoAPezzi(unittest.TestCase):
+    """Il 502 con più sedute insieme (giri dal 18 al 22/12/2026)."""
+    G = [("sa1", 1, 12), ("sa2", 1, 1), ("sa3", 1, 6)]
+
+    def _server(self, codice, massimo):
+        self.chieste = []
+
+        def chiedi(q):
+            tratti = [(s, int(da), int(a)) for s, da, a in re.findall(r"osr:seduta <(\w+)> .*?\?n >= (\d+) && \?n <= (\d+)", q)]
+            self.chieste.append(tratti)
+            if len(tratti) > 1 or tratti[0][2] - tratti[0][1] >= massimo:
+                raise urllib.error.HTTPError("u", codice, "x", {}, None)
+            return [{"v": f"{s}-{n}"} for s, da, a in tratti for n in range(da, a + 1)]
+        return chiedi
+
+    def test_502_si_divide_e_non_perde_voti(self):
+        righe = fonte._voti(self.G, self._server(502, 6))
+        self.assertEqual([r["v"] for r in righe], [f"{s}-{n}" for s, da, a in self.G for n in range(da, a + 1)])
+
+    def test_blocco_non_insiste(self):
+        for codice in (403, 503):
+            with self.assertRaises(urllib.error.HTTPError):
+                fonte._voti(self.G, self._server(codice, 6))
+            self.assertEqual(len(self.chieste), 1)
+
+    def test_una_votazione_sola_in_502_risale(self):
+        with self.assertRaises(urllib.error.HTTPError):
+            fonte._voti([("sa1", 3, 3)], self._server(502, 0))
 
 
 if __name__ == "__main__":
