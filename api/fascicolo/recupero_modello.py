@@ -19,7 +19,7 @@ log = logging.getLogger(__name__)
 
 MODELLO_RISCRITTURA = "gpt-5.6-luna"
 PAROLE_MASSIME = 5
-MODELLO_GIUDIZIO = "gpt-4.1-mini"     # classificazione breve: un modello che non ragiona risponde in un secondo
+MODELLO_GIUDIZIO = "gpt-6.1-terra"    # classificazione breve: un modello che non ragiona risponde in un secondo
 TITOLI_MASSIMI = 80
 SUL_TEMA, GENERICO, ALTRO = "T", "G", "A"
 ORDINE = {SUL_TEMA: 0, GENERICO: 1, None: 1, ALTRO: 2}

@@ -41,8 +41,9 @@ TEMPO_MAX = 300
 ATTESA_MODELLO = 90          # secondi per un tentativo di chiamata al modello
 TAGLIO = 14000                      # caratteri di risultato che il modello vede per ogni chiamata
 # prezzi per milione di token (input, input in cache, output), da tenere allineati al listino OpenAI
-# listino di developers.openai.com/api/docs/pricing letto il 4/11/2026 (contesto fino a 272 mila token)
-PREZZI = {"gpt-5.6-terra": (2.0, 0.2, 12.0), "gpt-5.6-luna": (0.2, 0.02, 1.2)}
+# listino di developers.openai.com/api/docs/pricing letto il 22/12/2026 (contesto fino a 272 mila token)
+PREZZI = {"gpt-6.1-terra": (1.0, 0.05, 5.0), "gpt-5.6-terra": (2.0, 0.2, 12.0), "gpt-5.6-luna": (0.2, 0.02, 1.2)}
+MODELLO = "gpt-6.1-terra"    # dal 22/12/2026, prima gpt-5.6-terra: metà prezzo in entrata
 
 PROMPT = """Sei la chat di ParliamentRAG: rispondi a domande sul Parlamento italiano (Camera e Senato, XIX legislatura, dal 13 ottobre 2022) usando solo i dati che trovi con gli strumenti. Oggi è il {oggi}. L'ultima seduta nei dati è del {ultima}. Le votazioni nei dati arrivano fino a: {voti}.
 
@@ -276,7 +277,7 @@ def temi_per(soggetto: str, ip: str, settore: str | None = None) -> dict | None:
     proponi_temi. Non conta come domanda, la spesa sì."""
     if controlla_limiti(ip) or not controlla_spesa():
         return None
-    modello = env("AGENTE_MODELLO", "gpt-5.6-terra")
+    modello = env("AGENTE_MODELLO", MODELLO)
     # con il settore detto dall'utente si propongono i temi; senza, il modello può anche chiedere il settore
     nomi = ["proponi_temi"] if settore else ["proponi_temi", "chiedi_settore"]
     strumenti = [{"type": "function", "name": x.nome, "description": x.descrizione, "parameters": x.schema()}
@@ -352,7 +353,7 @@ def rispondi(domanda: str, storia: list[dict], lingua: str, ip: str, misure: dic
     """Generatore di eventi per una domanda. Ogni strumento usa una connessione di sola lettura. In `misure` lascia
     modello e spesa, per il registro delle chat."""
     misure = {} if misure is None else misure
-    modello = env("AGENTE_MODELLO", "gpt-5.6-terra")
+    modello = env("AGENTE_MODELLO", MODELLO)
     misure["modello"] = modello
     try:
         chiave = env("OPENAI_API_KEY")
@@ -396,7 +397,7 @@ def rispondi(domanda: str, storia: list[dict], lingua: str, ip: str, misure: dic
                 except urllib.error.HTTPError as e:
                     yield {"type": "error", "text": f"il modello non risponde ({e.code})"}
                     return
-                except (urllib.error.URLError, TimeoutError, RuntimeError):
+                except (urllib.error.URLError, TimeoutError, ConnectionError, RuntimeError):
                     yield {"type": "error", "text": "il modello non risponde"}
                     return
                 spesa += _costo(modello, r.get("usage") or {})

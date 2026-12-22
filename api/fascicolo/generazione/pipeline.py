@@ -32,6 +32,10 @@ logger = logging.getLogger(__name__)
 _QUOTE_LINK_RE = re.compile(r'\[«[^»]*»\]\((' + ID_BRANO + r')\)')
 
 
+# fra «» fuori da un link, da una a quattro parole senza punteggiatura di frase e non introdotte da due punti
+_TERMINE = re.compile(r"(?<!\[)(?<!: )«([^\s«».!?]+(?: [^\s«».!?]+){0,3})»")
+
+
 def _mask_quote_links(text: str) -> Tuple[str, List[str]]:
     """Sostituisce ogni [«…»](id) con un segno dell'area privata Unicode, che nessuna regex di pulizia tocca."""
     links: List[str] = []
@@ -625,6 +629,9 @@ class GenerationPipeline:
         # via le «» nude, fuori dai link markdown: compaiono quando una citazione
         # rimossa lascia la frase orfana (es. il modello dell'integratore sposta
         # [CIT:id] dopo un punto, staccandolo dalle «»)
+        # un termine di poche parole fra «» non è una citazione: restano le parole, senza virgolette (22/12/2026: con
+        # gpt-6.1-terra «contesta la definizione di «nucleare sostenibile»» diventava «contesta la definizione di  e…»)
+        final_text = _TERMINE.sub(r'\1', final_text)
         bare_citations = re.findall(r'(?<!\[)«[^»]+»', final_text)
         if bare_citations:
             logger.warning(

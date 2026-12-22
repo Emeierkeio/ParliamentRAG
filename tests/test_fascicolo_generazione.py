@@ -264,6 +264,34 @@ class TestParti(unittest.TestCase):
             self.assertEqual(traduzione.traduci(testo, "en"), testo)
 
 
+class TestModello(unittest.TestCase):
+    def test_termine_fra_virgolette_resta_senza_virgolette(self):
+        from api.fascicolo.generazione.pipeline import _TERMINE
+        togli = lambda t: _TERMINE.sub(r"\1", t)  # noqa: E731
+        self.assertEqual(togli("contesta la definizione di «nucleare sostenibile» e"), "contesta la definizione di nucleare sostenibile e")
+        for t in ("[«salario minimo»](b1)", "**Rossi** afferma: «mai più.»", "**Rossi** afferma: «mai più»",
+                  "«una frase lunga che nessuno ha collegato al resoconto»"):
+            self.assertEqual(togli(t), t)
+
+    def test_modelli_con_prezzo_e_non_ritirati(self):
+        from api import agente
+        from api.fascicolo import modello, recupero_modello
+        from api.fascicolo.generazione.impostazioni import MODELLI
+        for m in {*MODELLI.values(), recupero_modello.MODELLO_GIUDIZIO, recupero_modello.MODELLO_RISCRITTURA, agente.MODELLO}:
+            self.assertIn(m, modello.PREZZI)
+            self.assertNotIn("gpt-4", m)
+
+    def test_temperature_solo_senza_ragionamento(self):
+        from unittest import mock
+        from api.fascicolo import modello
+        r = {"choices": [{"message": {"content": "ok"}}], "usage": {}}
+        with mock.patch.object(modello, "_post", return_value=r) as p, mock.patch.object(modello, "_somma"):
+            modello.chat("gpt-6.1-terra", [], temperature=0.1)
+            self.assertEqual(p.call_args[0][1]["reasoning_effort"], "none")
+            modello.chat("gpt-5.6-luna", [])
+            self.assertNotIn("reasoning_effort", p.call_args[0][1])
+
+
 class TestRotta(unittest.TestCase):
     def test_rotta_in_sse_con_lingua_e_pesi(self):
         from api import sito

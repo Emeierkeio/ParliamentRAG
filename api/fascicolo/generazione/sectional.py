@@ -121,6 +121,13 @@ CONTRATTO DI INPUT
 - Eventuale IPOTESI DI POSIZIONE e CLAIM: sintesi editoriali preliminari,
   NON fatti verificati. Se le evidenze le contraddicono, seguono le evidenze.
 
+REGOLE DI FORMA
+- Il nome del gruppo lo aggiunge il sistema davanti alla sezione: tu scrivi
+  «il gruppo» (per l'esecutivo «il Governo»), mai il nome del partito come
+  soggetto della prima frase.
+- Le virgolette «» servono SOLO per la citazione obbligatoria: mai per un
+  termine o un'espressione breve, che scrivi senza virgolette.
+
 REGOLE DI EVIDENZA
 - Ogni affermazione sostanziale deve derivare dalle evidenze fornite.
   NON introdurre fatti, numeri, provvedimenti o posizioni non presenti.

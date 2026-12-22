@@ -21,7 +21,6 @@ PREZZO_VETTORI = 0.13                      # dollari per milione di token, senza
 # prezzi per milione di token (input, input in cache, output), da tenere allineati al listino OpenAI; un modello che
 # non c'è si conta per eccesso.
 PREZZI = dict(agente.PREZZI)
-PREZZI.update({"gpt-4.1": (2.0, 0.5, 8.0), "gpt-4.1-mini": (0.4, 0.1, 1.6)})
 # la spesa di un fascicolo, per il registro: chi la vuole contare mette qui una lista [0.0] (i thread la ereditano
 # con contextvars.copy_context)
 SPESA: ContextVar[list | None] = ContextVar("fascicolo_spesa", default=None)
@@ -71,7 +70,11 @@ def _spesa(modello: str, uso: dict, ip: str | None) -> None:
 def chat(modello: str, messaggi: list[dict], ip: str | None = None, json_schema: dict | None = None,
          massimo: int | None = None, timeout: float = 180, **altro) -> str:
     """Il testo della risposta. Con `json_schema` (uno schema JSON) la risposta è un JSON valido per quello schema."""
+    # i modelli che ragionano accettano temperature solo senza ragionamento, e il ragionamento di base è medio: si spegne
+    # dove la chiamata vuole un testo breve e ripetibile
     corpo = {"model": modello, "messages": messaggi, "store": False, **altro}
+    if "temperature" in altro:
+        corpo.setdefault("reasoning_effort", "none")
     if massimo:
         corpo["max_completion_tokens"] = massimo
     if json_schema:

@@ -5,11 +5,12 @@ from __future__ import annotations
 
 import re
 
+# dal 22/12/2026 gpt-6.1-terra: OpenAI spegne gpt-4.1 e gpt-4.1-mini il 14/1/2027 (card 307).
 # i modelli dei quattro passi; il chirurgo delle citazioni (passo 4) non usa modelli
 MODELLI = {
-    "analyst": "gpt-4.1-mini",          # passo 1: i claim della domanda
-    "writer": "gpt-4.1",                # passo 2: una sezione per gruppo, con la citazione obbligatoria
-    "integrator": "gpt-4.1",            # passo 3: solo l'introduzione (modo «assembler»)
+    "analyst": "gpt-6.1-terra",         # passo 1: i claim della domanda
+    "writer": "gpt-6.1-terra",          # passo 2: una sezione per gruppo, con la citazione obbligatoria
+    "integrator": "gpt-6.1-terra",      # passo 3: solo l'introduzione (modo «assembler»)
     "quote_picker": "gpt-5.6-luna",     # la scelta della citazione: un indice fra candidati, poi verificato
 }
 MODELLO_VETTORI_PICCOLI = "text-embedding-3-small"   # coerenza introduzione-citazione e doppioni fra oratori
