@@ -2320,3 +2320,44 @@ body[data-piede][data-vista]:has(#scelta) .compositore{transform:translate3d(0,0
  .passi-sotto .sei-passi li b{font-size:14px}
  .passi-sotto .sei-passi li::after{display:none}
 }
+
+/* ===== stile «L'Aula» (22/12): voci dei gruppi, emiciclo in apertura, strumenti a riquadri ===== */
+/* il colore del gruppo sta solo nel pallino e nella riga della citazione, mai nei testi o negli sfondi */
+.g-voce{margin:24px 0 0;padding-top:20px;border-top:1px solid var(--bordo)}
+.f-tit+.g-voce{margin-top:12px}
+.g-voce+.f-tit{margin-top:40px!important}
+.g-nome{display:flex;align-items:baseline;gap:10px;margin:0 0 8px;font:600 22px/1.25 var(--f-ui);letter-spacing:-.025em;color:var(--t)}
+.g-nome::before{content:"";flex:none;width:13px;height:13px;border-radius:50%;background:var(--g)}
+.g-voce p{margin:0}
+/* chi non ha parlato del tema: c'è, ma su due righe piccole */
+.g-voce--vuota{margin-top:14px;padding-top:14px}
+.g-voce--vuota .g-nome{font-size:16px!important;letter-spacing:-.01em;margin-bottom:2px}
+.g-voce--vuota .g-nome::before{width:9px;height:9px}
+.g-voce--vuota p{font-size:14.5px;line-height:1.45;color:var(--t3)}
+.prosa .cit{display:block;margin:12px 0 14px;padding:1px 0 1px 16px;border-left:4px solid var(--g,var(--bordo2));font-weight:500;line-height:1.5}
+.prosa .cit q{background:none}
+.oggi .bv .nv{margin:0;white-space:nowrap}.oggi .nv strong{font-weight:500}.oggi .nv i{display:inline;height:auto;font-style:normal}
+@media (max-width:760px){
+ .g-nome{font-size:21px}
+ .prosa .f-tit{font-size:15px;font-weight:500;letter-spacing:0;color:var(--t3)}
+ /* apertura: l'Aula intera, coi colori dei seggi, sopra il titolo e mai dietro il testo */
+ html[data-scelta] #home #eroe-aula{display:block!important;position:absolute;top:2px;bottom:auto;left:50%;width:min(82vw,330px);height:auto;transform:translateX(-50%);opacity:.9!important;-webkit-mask-image:none;mask-image:none}
+ #home .chat-eroe{padding-top:calc(min(82vw,330px)*.69 + 14px)!important}
+ #home h1{font-size:clamp(31px,9.4vw,38px)!important;line-height:1.05!important;font-weight:700;letter-spacing:-.04em}
+ .str-m div{display:grid;grid-template-columns:1fr 1fr;gap:10px;border:0;border-radius:0;background:none;overflow:visible}
+ .str-m a,.str-m a:first-child{grid-template-columns:minmax(0,1fr);align-content:space-between;align-items:start;gap:14px;min-height:108px;padding:14px;border:1px solid var(--bordo);border-radius:16px;background:var(--sup)}
+ .str-m a::after{display:none}
+ .str-m .ic{width:24px;height:24px;color:var(--acc)}
+ .str-m b{font-size:16px;line-height:1.2}.str-m small{margin-top:3px}
+ /* ultime votazioni: una scheda per voto, barra spessa e numeri grandi */
+ #home .oggi ol{display:grid;gap:10px;border:0;border-radius:0;background:none!important;overflow:visible}
+ #home .oggi li,#home .oggi li+li{border:1px solid var(--bordo);border-radius:16px;background:var(--sup);overflow:hidden}
+ #home .oggi a{padding:16px}
+ #home .oggi b{font-size:16px;line-height:1.3}
+ #home .oggi .bv{display:block;margin-top:6px}
+ #home .oggi .bv span{height:10px;border-radius:5px}
+ #home .oggi .nv{margin-top:8px;font-size:14px}.oggi .nv strong{font-size:22px;font-weight:600;letter-spacing:-.03em;color:var(--t)}
+ /* strumenti: titolo grande, elenchi in un riquadro */
+ .testa-str h1,.pagina .testa-str h1{font-size:34px!important;line-height:1.08;font-weight:700;letter-spacing:-.04em}
+ .testa-str h1.h1-lungo{font-size:25px!important;line-height:1.18;letter-spacing:-.03em}
+}

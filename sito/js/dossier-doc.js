@@ -30,6 +30,12 @@
     .sez h3{display:none}.sez h4{font-size:11pt;margin:5mm 0 2mm}
     .sez ul.lista{list-style:none;padding:0;margin:0}.sez .lista>li{padding:2.5mm 0;border-bottom:1px solid #e4e6eb;display:grid;gap:.8mm;break-inside:avoid}
     .sez .prosa li{margin:0 0 1.5mm}
+    /* posizioni: una voce per gruppo, col suo colore nel pallino e accanto alla citazione */
+    .g-voce{margin:5mm 0 0;padding-top:4mm;border-top:1px solid #e4e6eb}.g-voce p{margin:0}
+    .g-nome{display:flex;align-items:baseline;gap:2.2mm;margin:0 0 1.5mm;font-size:13pt;font-weight:600;letter-spacing:-.02em;break-after:avoid}
+    .g-nome::before{content:"";flex:none;width:2.8mm;height:2.8mm;border-radius:50%;background:var(--g);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+    .cit{display:block;margin:2.5mm 0 3mm;padding-left:4mm;border-left:1mm solid var(--g,#cdd1da);font-weight:500;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+    .g-voce--vuota{margin-top:2.5mm;padding-top:2.5mm;break-inside:avoid}.g-voce--vuota .g-nome{font-size:10.5pt;margin-bottom:.5mm}.g-voce--vuota p{font-size:9.5pt;color:#666b79}
     .meta,.dos-firme,.dos-sotto{font-size:9pt;color:#666b79}
     .dos-chip{display:inline-block;border:1px solid #cdd1da;border-radius:99px;padding:.5mm 2.5mm;margin:0 1.5mm 1.5mm 0;font-size:9pt}
     .dos-es--ok{color:#1d6b4a;font-weight:600}

@@ -671,7 +671,22 @@
     const blocchi = md.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
     const inline = (x) => e(x).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*\w])\*(\S(?:[^*\n]*?\S)?)\*(?![*\w])/g, "$1<em>$2</em>").replace(/\[«([\s\S]+?)»\]\(([\w.-]+)\)/g, (m, q, id) => { if (!num.has(id)) num.set(id, num.size + 1); return `<q>${q}</q><button class="rif" data-fonte="${n}-${num.get(id)}" aria-label="Fonte ${num.get(id)}">${num.get(id)}</button>`; });
     const gr = (h) => h.replace(/^(Per|For)\s+([^,<]{2,160}?)(?=,|\s+nel\b|\s+in\b)/, '$1 <strong class="f-gr">$2</strong>');
-    return blocchi.map((b) => /^##\s/.test(b) ? `<h4 class="f-tit">${e(b.replace(/^##\s+/, ""))}</h4>` : /^---$/.test(b) ? "" : /^[-*]\s/m.test(b) ? `<ul>${b.split("\n").map((l) => `<li>${inline(l.replace(/^[-*]\s+/, ""))}</li>`).join("")}</ul>` : `<p>${gr(inline(b))}</p>`).join("");
+    // la citazione che chiude la frase sta su righe sue; quella in mezzo a una frase resta dov'è
+    const citazioni = (h) => h.replace(/(<q>[^<]*<\/q><button class="rif"[^>]*>\d+<\/button>)\s*(?:[.;](?=\s|$)|$)\s*/g, '<span class="cit">$1</span>');
+    // «Per Fratelli d'Italia, il gruppo…» diventa una voce col nome del gruppo e il suo colore. Le parentesi del nome
+    // possono avere virgole («Per le Autonomie (SVP-PATT, Campobase)»)
+    let sez = "", visti = new Set();
+    const voce = (h) => {
+      const m = /^(?:Per|For)\s+((?:[^,<(]|\([^)<]*\)){2,160}),\s+([\s\S]+)$/.exec(h), g = m && B.sigla(m[1]);
+      const misto = /misto|mixed/i.test(sez), ignoto = g === "Misto" && !/mist|mixed/i.test(m[1]);
+      // fuori dalle sezioni dei gruppi «Per…» può aprire una frase qualunque
+      if (!m || (ignoto && !misto && !/posizioni della|posizioni dell|majority|opposition/i.test(sez))) return `<p>${citazioni(gr(h))}</p>`;
+      // un gruppo già uscito (Noi Moderati ha un nome alla Camera e uno al Senato) o senza sigla si chiama come nel testo
+      const nome = ignoto || visti.has(g) ? m[1].split(/ - | \(/)[0] + (ignoto && misto ? TT(" (Misto)", " (Mixed Group)") : "") : B.NOMI[g];
+      visti.add(g);
+      return `<section class="g-voce${/non risultano interventi|no relevant speeches/i.test(m[2]) ? " g-voce--vuota" : ""}" data-g="${g}" style="--g:${B.col(g)}"><h5 class="g-nome">${nome}</h5><p>${citazioni(m[2].replace(/^\p{L}/u, (c) => c.toUpperCase()))}</p></section>`;
+    };
+    return blocchi.map((b) => /^##\s/.test(b) ? `<h4 class="f-tit">${e(sez = b.replace(/^##\s+/, ""))}</h4>` : /^---$/.test(b) ? "" : /^[-*]\s/m.test(b) ? `<ul>${b.split("\n").map((l) => `<li>${inline(l.replace(/^[-*]\s+/, ""))}</li>`).join("")}</ul>` : voce(inline(b))).join("");
   }
   // nell'introduzione «64 interventi» e «50 deputati» aprono a lato l'elenco, da scorrere e cliccare
   function numeriCliccabili(prosaEl, n) {
@@ -806,11 +821,11 @@
     citazioniInglese(prosaEl);
     // indice laterale: un salto per ogni gruppo e per le sezioni del fascicolo
     const voci = [];
-    prosaEl.querySelectorAll("h4.f-tit, p").forEach((el, i) => {
+    prosaEl.querySelectorAll("h4.f-tit, .g-voce, p").forEach((el, i) => {
       if (el.tagName === "H4") { el.id = `t${t.n}-s${i}`; voci.push({ id: el.id, t: el.textContent, sez: true }); return; }
-      const m = /^(?:Per|For)\s+(.+?)(?:,|\s+nel\b|\s+in\b)/.exec(el.textContent); if (!m) return;
-      const g = B.sigla(m[1]); if (!g || voci.some((v) => v.g === g)) return;
-      el.id = `t${t.n}-g-${g.replace(/\W/g, "")}`; voci.push({ id: el.id, t: B.NOMI[g] || m[1], g });
+      const m = /^(?:Per|For)\s+(.+?)(?:,|\s+nel\b|\s+in\b)/.exec(el.textContent); if (!m && !el.dataset.g) return;
+      const g = el.dataset.g || B.sigla(m[1]); if (!g || voci.some((v) => v.g === g)) return;
+      el.id = `t${t.n}-g-${g.replace(/\W/g, "")}`; voci.push({ id: el.id, t: B.NOMI[g] || (m ? m[1] : g), g });
     });
     const gv = voci.filter((v) => v.g);
     if (gv.length > 2) {

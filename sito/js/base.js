@@ -67,7 +67,7 @@
 
   /* ---------- gruppi ---------- */
   const REGOLE = [[/FRATELLI/i, "FdI"], [/PARTITO DEMOCRATICO/i, "PD"], [/^LEGA/i, "Lega"], [/FORZA ITALIA/i, "FI"],
-    [/MOVIMENTO 5|MoVimento 5/i, "M5S"], [/ALLEANZA VERDI/i, "AVS"], [/AZIONE/i, "Azione"], [/ITALIA VIVA/i, "IV"],
+    [/MOVIMENTO 5|MoVimento 5/i, "M5S"], [/ALLEANZA VERDI/i, "AVS"], [/\bAZIONE\b/i, "Azione"], [/ITALIA VIVA/i, "IV"],
     [/NOI MODERATI|Civici/i, "NM"], [/Autonomie/i, "Aut"], [/\+Europa/i, "+Europa"], [/Futuro Nazionale|^FNV?$/i, "FNV"],
     [/Minoranze|Min\.?\s*ling/i, "MinLing"], [/Sud chiama|^SCN$/i, "SCN"], [/PSI/i, "PSI"], [/Governo/i, "Governo"], [/MISTO/i, "Misto"]];
   B.NOMI = { FdI: "Fratelli d'Italia", PD: "Partito Democratico", Lega: "Lega", FI: "Forza Italia", M5S: "Movimento 5 Stelle",
