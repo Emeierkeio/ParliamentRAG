@@ -15,7 +15,7 @@
     { t: "Chi ha votato contro la fiducia sulla legge elettorale?", s: "La fiducia sulla legge elettorale, deputato per deputato.", q: "Chi ha votato contro la fiducia sulla legge elettorale?", u: ["risposta", "voti", "verifica"] },
     { t: "Cosa pensano i partiti del salario minimo?", s: "Il salario minimo, con le parole di ogni gruppo.", q: "Cosa hanno detto i gruppi sul salario minimo?", u: ["risposta", "posizioni", "atti", "sedute", "voti", "verifica"] },
     { t: "Com'è finito il decreto sul salario giusto?", s: "Il decreto sul salario giusto: il voto finale e la legge pubblicata.", q: "Com'è andato il voto finale sul ddl salario giusto?", u: ["risposta", "voti", "atti", "verifica"] },
-    { t: "Cosa è successo in Aula questa settimana?", s: "Le sedute di Camera e Senato di questa settimana.", q: "Di cosa hanno discusso Camera e Senato il 28 ottobre 2026?", u: ["risposta", "sedute", "voti"] },
+    { t: "Cosa è successo in Aula questa settimana?", s: "Le sedute di Camera e Senato di questa settimana.", q: "Cosa è successo in Aula questa settimana?", u: ["risposta", "sedute", "voti"] },
     { t: "Cosa ha detto Maria Cecilia Guerra sul salario minimo?", s: "Maria Cecilia Guerra sul salario minimo.", q: "Cosa ha detto Maria Cecilia Guerra sul salario minimo?", u: ["risposta", "persone", "verifica"] },
   ];
   // Metodo, dal paper ISWC 2026 (ricerca/paper.tex, sezioni 3 e 4)
@@ -171,8 +171,9 @@
     if (!righe.length) { ol.innerHTML = `<li class="oggi__car">${TT("Nessuna votazione finale nelle ultime sedute.", "No final votes in the latest sittings.")}</li>`; return; }
     ol.innerHTML = righe.map(({ v, s }) => {
       const tot = (v.in_favor + v.against + v.abstained) || 1, ok = /^approv/.test(v.outcome);
-      const tit = B.frase((v.description || v.act_title || v.subject).replace(/\s*\((?:approvat|modificat|PDL|DDL)[^)]*\)/gi, "").replace(/, comprensiva dell'errata corrige/i, ""));
-      return `<li><a href="#/strumenti/voto/${e(v.id)}"><small>${B.data(s.date)} · ${s.chamber === "senato" ? "Senato" : "Camera"}${v.act_number && v.act_number.length < 12 ? ` · ${s.chamber === "senato" ? "DDL" : "PDL"} ${e(v.act_number)}` : ""}</small><b data-tr>${e(B.taglia(tit, 110))}</b><em style="color:${B.colVoto(ok ? "favor" : "against")}">${ok ? "Approvata" : "Respinta"}</em><div class="bv"><span><i style="width:${v.in_favor / tot * 100}%;background:${B.colVoto("favor")}"></i><i style="width:${v.against / tot * 100}%;background:${B.colVoto("against")}"></i><i style="width:${v.abstained / tot * 100}%;background:${B.colVoto("abstain")}"></i></span>${v.in_favor} ${TT("sì", "yes")} · ${v.against} no${v.abstained ? ` · ${v.abstained} ${TT("ast.", "abst.")}` : ""}</div></a></li>`;
+      // il titolo della legge, non la sigla del voto («DDL 3181-A - VOTO FINALE»)
+      const at = B.titoloAtto(v.act_title), tit = v.act_title ? at.t : B.nomeVoto(v), sig = s.chamber === "senato" ? "S." : "C.";
+      return `<li><a href="#/strumenti/voto/${e(v.id)}"><small>${B.data(s.date)} · ${s.chamber === "senato" ? "Senato" : "Camera"}${v.act_number && v.act_number.length < 12 ? ` · ${sig} ${e(v.act_number)}` : ""}</small><b data-tr>${e(B.taglia(tit, 110))}</b><em style="color:${B.colVoto(ok ? "favor" : "against")}">${ok ? "Approvata" : "Respinta"}</em><div class="bv"><span><i style="width:${v.in_favor / tot * 100}%;background:${B.colVoto("favor")}"></i><i style="width:${v.against / tot * 100}%;background:${B.colVoto("against")}"></i><i style="width:${v.abstained / tot * 100}%;background:${B.colVoto("abstain")}"></i></span>${v.in_favor} ${TT("sì", "yes")} · ${v.against} no${v.abstained ? ` · ${v.abstained} ${TT("ast.", "abst.")}` : ""}</div></a></li>`;
     }).join("");
   }
 

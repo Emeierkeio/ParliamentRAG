@@ -72,7 +72,7 @@
       titolo: `${TT("Parere", "Opinion")} ${p.kind === "appointment" ? TT("nomina", "appointment") : TT("atto", "act")} n. ${p.act_number}` }));
     if (on("aula")) g.aula.forEach((s) => xs.push({ tipo: "aula", ora: s.start_time, x: s,
       titolo: `${TT("Aula", "Floor")} ${ramo(s.chamber)}${s.status === "planned" ? ` · ${TT("prevista", "planned")}` : s.status === "calendar" ? ` · ${TT("in calendario", "on the calendar")}` : ""}` }));
-    if (on("voti")) g.voti.forEach((v) => xs.push({ tipo: "voti", x: v, esito: v.approved ? "ok" : "no", titolo: `${TT("Voto finale", "Final vote")}: ${pulito(v.act_title || v.title)}` }));
+    if (on("voti")) g.voti.forEach((v) => xs.push({ tipo: "voti", x: v, esito: v.approved ? "ok" : "no", titolo: v.act_title ? `${TT("Voto finale", "Final vote")}: ${B.titoloAtto(pulito(v.act_title)).t}` : `${TT("Voto finale", "Final vote")}, ${ramo(v.chamber)}` }));
     if (on("leggi")) g.leggi.forEach((l) => xs.push({ tipo: "leggi", x: l, titolo: `${TT("Legge", "Law")} ${l.law_number ? `n. ${l.law_number}` : ""} · ${pulito(l.title)}` }));
     if (on("atti")) xs.push({ tipo: "atti", x: g.atti, titolo: `${g.atti.length} ${g.atti.length === 1 ? TT("progetto di legge", "bill") : TT("progetti di legge", "bills")}` });
     if (on("commissioni")) xs.push({ tipo: "commissioni", x: g.commissioni, titolo: `${g.commissioni.length} ${g.commissioni.length === 1 ? TT("commissione", "committee") : TT("commissioni", "committees")}${g.commissioni.some((c) => c.status === "convened") ? ` ${g.commissioni.length === 1 ? TT("convocata", "convened") : TT("convocate", "convened")}` : ""}` });

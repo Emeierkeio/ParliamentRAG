@@ -99,7 +99,7 @@ svg.ic{width:18px;height:18px;flex:none}
 /* ---------- home: sezioni ---------- */
 .sez{border-top:1px solid var(--bordo);padding:88px 24px}
 .dentro{max-width:1140px;margin:0 auto}
-.occ{font-family:var(--f-ui);font-weight:500;font-size:14px;color:var(--acc);margin:0 0 10px}
+.occ{font-family:var(--f-ui);font-weight:500;font-size:14px;color:var(--t3);margin:0 0 10px}
 .sez h2,.pagina h1{font-family:var(--f-titolo);font-weight:var(--peso-titolo);letter-spacing:var(--track-titolo);font-size:clamp(36px,4.4vw,60px);line-height:1.04;margin:0 0 16px;max-width:21ch}
 .h3{font-family:var(--f-titolo);font-weight:var(--peso-titolo);letter-spacing:var(--track-titolo);font-size:28px;margin:48px 0 6px}
 .lead{color:var(--t2);font-size:17.5px;max-width:62ch;margin:0 0 30px}
@@ -2216,3 +2216,107 @@ body[data-piede][data-vista]:has(#scelta) .compositore{transform:translate3d(0,0
 
 .persone-schede{display:grid;gap:22px}
 .persone-schede>.persona+.persona{padding-top:22px;border-top:1px solid var(--bordo)}
+
+/* ===== 22/12: home e strumenti, da computer e da telefono ===== */
+/* scelte: la stessa freccia e la stessa altezza ovunque */
+.filtri select,.em-filtri select,.ag-barra select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23858a97' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;background-size:16px!important;padding-right:32px!important;text-overflow:ellipsis}
+.filtri input,.filtri select,.filtri>.bt,.em-filtri input,.em-filtri select{min-height:44px!important;border-radius:10px!important;font-size:15px!important}
+.em-filtri+.avvio{margin-top:14px}
+/* errore: cosa è successo e un pulsante per riprovare */
+.errore--r{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.errore--r .bt{min-height:40px;background:transparent;color:inherit;border-color:currentColor}
+/* pagina di un voto: i nomi dei gruppi si leggono per intero */
+.gr-voti{grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr))!important}
+.testa-str h1.h1-lungo{font-size:26px;line-height:1.2;text-wrap:balance}
+.sd-recap{margin:0;line-height:1.7}.sd-tutto{display:none}
+/* ultime votazioni in home: il titolo della legge su tre righe */
+.oggi li,.oggi li>a{min-width:0}
+.oggi li>a{height:100%;grid-template-rows:auto 1fr auto}
+.oggi b{-webkit-line-clamp:3!important}
+.chat-fab span{display:none}
+.menu-t{display:grid}
+
+@media (max-width:760px){
+ /* testata: nuova chat e menu; il resto sta nel menu con il nome scritto */
+ .testata .barra .pesi-m,#apri-storia,#lingua-btn{display:none!important}
+ #menu-m{display:inline-grid!important;place-items:center;width:44px;height:44px;padding:0;color:var(--t2)}
+ #menu-m .ic{width:22px;height:22px}
+ .testata .barra .ic-a{width:44px!important;height:44px!important}
+ .testata .marchio{min-height:44px;align-items:center}
+ .menu-t{margin:0 -8px}
+ .menu-t a,.menu-t button{display:flex;align-items:center;gap:14px;width:100%;min-height:48px;padding:0 8px;border:0;border-radius:10px;background:none;color:var(--t);font:500 16px var(--f-ui);text-align:left;text-decoration:none;cursor:pointer}
+ .menu-t a:active,.menu-t button:active{background:var(--sup2)}
+ .menu-t a[aria-current]{background:var(--acc-f);color:var(--acc)}
+ .menu-t .ic{flex:none;width:20px;height:20px;color:var(--t3)}
+ .menu-t a[aria-current] .ic{color:inherit}
+ .menu-t--altro{margin-top:8px;padding-top:8px;border-top:1px solid var(--bordo)}
+
+ /* la barra della chat sta fra i margini: sporgeva di 12 px a destra */
+ .compositore{left:10px!important;right:10px!important;width:auto!important}
+ /* negli strumenti è un pulsante con la parola «Chiedi» */
+ body[data-vista=strumento] .chat-fab{display:inline-flex;align-items:center;gap:9px;width:auto;height:50px;padding:0 20px 0 17px;border-radius:999px;bottom:calc(16px + env(safe-area-inset-bottom));font:600 16px var(--f-ui)}
+ body[data-vista=strumento] .chat-fab span{display:inline}
+ body[data-vista=strumento] .chat-fab svg{width:21px;height:17px}
+
+ /* home: esempi allineati al margine, ultime votazioni sotto gli strumenti */
+ #home .avvii{padding:0 16px!important;scroll-padding-inline:16px}
+ #home .oggi{display:block!important;order:4;margin:32px 0 0;max-width:none}
+ #home .oggi header{padding:0 4px 8px!important}
+ #home .oggi h2{font-size:12.5px}
+ #home .oggi ol{background:var(--sup)!important;border-radius:12px}
+ #home .oggi a{padding:14px 16px;gap:6px}
+ #home .oggi b{font-size:15px;font-weight:600;line-height:1.35}
+ /* i punti dell'Aula non passano più sotto le righe di testo */
+ .str-m p,#home .oggi header{position:relative}
+
+ /* ricerca: campo e pulsante sulla stessa riga, scelte sotto */
+ form.filtri{display:flex!important;flex-wrap:wrap}
+ form.filtri>input{flex:1 1 calc(100% - 100px)!important;min-width:0!important;order:0}
+ form.filtri>.bt{flex:0 0 auto;order:1;padding:0 16px;background:var(--btn);color:var(--su-btn);border-color:var(--btn);font-weight:600}
+ form.filtri>select{flex:1 1 calc(50% - 4px)!important;order:2;width:auto}
+ #fr #qr{flex:1 1 calc(100% - 100px)!important}
+ #fr>.bt{margin-left:0}
+ .filtri input,.em-filtri input,.aut-cerca input{font-size:16px!important}
+ /* esempi e tipi di evento: una riga che scorre, non quattro righe */
+ .avvio__es,.ag-tipi{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-inline:-16px!important;padding-inline:16px;scroll-padding-inline:16px;overscroll-behavior-x:contain}
+ .avvio__es::-webkit-scrollbar,.ag-tipi::-webkit-scrollbar{display:none}
+ .avvio__es>*,.ag-tipi>*{flex:none}
+ .avvio__es button{min-height:40px}
+ .gr-layout{gap:4px}
+ .testa-str h1.h1-lungo{font-size:22px}
+ .ag-tipo{min-height:40px!important}
+ /* riassunto della seduta: cinque righe, poi «Leggi tutto»; sotto ci sono i dibattiti uno per uno */
+ .sd-recap:not(.intero){display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+ .sd-tutto{display:inline-flex!important;min-height:40px;align-items:center;justify-self:start}
+
+ /* agenda: il dettaglio del giorno sale dal basso come gli altri pannelli */
+ dialog.ag-dlg{width:100%;max-width:none;max-height:88svh;margin:auto 0 0;border:0;border-top:1px solid var(--bordo2);border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+ .ag-dlg .ic-a{width:44px;height:44px}
+}
+@media (max-width:760px) and (prefers-reduced-motion:no-preference){.ag-dlg[open]{animation:foglio-su .3s cubic-bezier(.2,.8,.2,1)}@keyframes foglio-su{from{transform:translateY(100%)}}}
+
+/* risposte sulle posizioni dei gruppi: la risposta è la prima cosa; passaggi, PDF e quadro degli atti stanno dopo */
+.passi-sotto{margin:18px 0 0;border-top:1px solid var(--bordo)}
+.passi-sotto>summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:2px 10px;min-height:44px;cursor:pointer;list-style:none;font-size:14px;color:var(--t2)}
+.passi-sotto>summary::-webkit-details-marker{display:none}
+.passi-sotto>summary::after{content:"›";font-size:18px;line-height:1;color:var(--t3);transition:transform .15s}
+.passi-sotto[open]>summary::after{transform:rotate(90deg)}
+.passi-sotto>summary b{font-weight:500}.passi-sotto>summary small{font-size:13px;color:var(--t3)}
+.passi-sotto .sei-passi{margin:8px 0 12px}
+.sd-recap+.sd-tutto{margin-left:0}
+@media (max-width:1380px){.turno--posizioni .indice-r{display:none!important}}
+@media (max-width:760px){
+ /* nell'attesa un passaggio alla volta, su una riga */
+ .blocco>.sei-passi{display:block;overflow:visible;margin:0 0 14px;padding:0}
+ .blocco>.sei-passi li{display:none}
+ .blocco>.sei-passi li:is([data-stato=ora],[data-stato=coda]){display:flex;align-items:center;gap:10px;padding:0}
+ .blocco>.sei-passi li::after{display:none}
+ .blocco>.sei-passi b{font-size:15px}
+ .passi-sotto>summary{grid-template-columns:minmax(0,1fr) auto;padding:8px 0}.passi-sotto>summary small{grid-row:2}.passi-sotto>summary::after{grid-column:2;grid-row:1/3}
+ .passi-sotto .sei-passi{display:grid;grid-template-columns:1fr;gap:10px;overflow:visible}
+ .passi-sotto .sei-passi li{display:grid;grid-template-columns:32px minmax(0,1fr);column-gap:10px;gap:0 10px;align-items:center;padding:0}
+ .passi-sotto .sei-passi li .sp__c{grid-row:1/3}
+ .passi-sotto .sei-passi li small:empty{display:none}
+ .passi-sotto .sei-passi li b{font-size:14px}
+ .passi-sotto .sei-passi li::after{display:none}
+}

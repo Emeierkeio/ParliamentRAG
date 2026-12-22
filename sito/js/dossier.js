@@ -71,7 +71,8 @@
     const m = q.match(/^(?:Dossier su|Dossier on) (.+?)(?:, (?:temi|topics): (.+?))?(?:; (?:associazioni|associations): (.+?))?\. /);
     const titolo = m ? m[1] : q, temi = m ? [m[2], m[3]].filter(Boolean).join(", ").split(/, /).join(" · ") : "";
     const sezioni = [...el.querySelectorAll("[data-blocco]")].filter((b) => !b.hidden && b.textContent.trim() && b.dataset.blocco !== "iscriviti")
-      .sort((a, b) => (b.dataset.blocco === "quadro") - (a.dataset.blocco === "quadro"))
+      .sort((a, b) => CH.ORDINE_D.indexOf(a.dataset.blocco) - CH.ORDINE_D.indexOf(b.dataset.blocco))   // il PDF tiene l'ordine del dossier
+      .map((b) => { const c = b.cloneNode(true); c.querySelectorAll(".pdf-dossier, .passi-sotto").forEach((x) => x.remove()); return c; })
       .map((b) => ({ titolo: b.dataset.blocco === "risposta" ? TT("Posizioni e risposta", "Positions and answer") : ((b.querySelector("h3") || {}).firstChild || {}).textContent || "", html: b.innerHTML }));
     const dati = { titolo, temi, lingua: window.LANG === "en" ? "en" : "it", data: new Date().toISOString(), sezioni };
     // la finestra si apre subito (dopo un await il browser la bloccherebbe), poi va alla pagina condivisibile del dossier

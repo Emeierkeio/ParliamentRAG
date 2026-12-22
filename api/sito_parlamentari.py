@@ -494,6 +494,18 @@ def scalda(ogni: float = DURATA / 2) -> None:
         time.sleep(ogni)
 
 
+def con_titolo(v: dict, riassunto: str | None) -> dict:
+    """Un voto finale appena arrivato può non avere ancora l'atto collegato: in home usciva «DDL 3212 - VOTO FINALE».
+    Il titolo si legge dal riassunto della seduta, che elenca gli argomenti per intero e col numero:
+    «… disegno di legge: S. 2074 - Conversione in legge… (Approvato dal Senato) (A.C. 3212); …»."""
+    n = re.search(r"\b(?:DDL|PDL)\.? (\d+)", v.get("description") or "")
+    if v.get("act_title") or not n:
+        return v
+    m = re.search(r"(?:disegno|proposta|progetto) di legge: ([^;]+?)\s*(?:\(Approvat[^)]*\)\s*)?\(A\.C\. " + n[1] + r"\b",
+                  riassunto or "", re.I)
+    return {**v, "act_number": n[1], "act_title": m[1]} if m else v
+
+
 def ultimi_voti(c: psycopg.Connection, quanti: int = 3) -> list[dict]:
     """Le ultime votazioni finali della home, dalle sedute più recenti: le stesse che il sito chiedeva seduta per seduta."""
     from . import pubblico
@@ -502,7 +514,8 @@ def ultimi_voti(c: psycopg.Connection, quanti: int = 3) -> list[dict]:
         if len(righe) >= quanti:
             break
         voti = [v for v in pubblico.esegui(c, "get_session_votes", {"session_id": s["id"]}).get("votes") or [] if v.get("final_vote")]
-        righe += [{"v": v, "s": {"date": s["date"], "chamber": s["chamber"]}} for v in voti[:quanti - len(righe)]]
+        righe += [{"v": con_titolo(v, s.get("recap")), "s": {"date": s["date"], "chamber": s["chamber"]}}
+                  for v in voti[:quanti - len(righe)]]
     return righe
 
 

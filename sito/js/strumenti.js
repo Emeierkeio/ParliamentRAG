@@ -24,7 +24,11 @@
   const sedute = new Map();
   const TELEFONO = () => matchMedia("(max-width: 760px)").matches;
   const carica = (t) => `<div class="carica" role="status"><span class="vh">${e(t)}</span><i></i><i></i><i></i></div>`;
-  const errore = (err) => `<div class="errore">Il servizio non ha risposto: ${e(err.message)}. Riprova tra poco.</div>`;
+  // al lettore si dice cosa è successo e cosa può fare; i messaggi tecnici del browser vanno in console
+  const errore = (err) => { console.warn(err); const tecnico = !err || err instanceof TypeError || err instanceof SyntaxError || !err.message || /servizio non risponde/i.test(err.message);
+    return `<div class="errore errore--r" role="alert"><span>${tecnico ? TT("Non riesco a leggere i dati in questo momento.", "I can't read the data right now.") : `${e(String(err.message).replace(/\.$/, ""))}.`}</span><button type="button" class="bt bt--linea" data-riprova>${TT("Riprova", "Try again")}</button></div>`; };
+  document.addEventListener("click", (ev) => { const t = ev.target.closest("[data-sd-tutto]"); if (t) { $("#sd-recap").classList.add("intero"); t.remove(); } });
+  document.addEventListener("click", (ev) => { if (ev.target.closest("[data-riprova]")) dispatchEvent(new HashChangeEvent("hashchange")); });
   const ricorda = (ss) => ss.forEach((s) => sedute.set(s.id, s));
 
   function testa(k, titolo, sotto, chiedi) {
@@ -235,7 +239,7 @@
       try {
         const r = await B.mcp("get_session_votes", { session_id: id });
         const vs = r.dati.votes || [];
-        $("#voti-v").innerHTML = `<div class="tab"><table><thead><tr><th class="n">N.</th><th>Votazione</th><th>Esito</th><th>Ripartizione</th></tr></thead><tbody>${vs.map((v) => { const [t, k] = B.esito(v); return `<tr class="clic" data-vai="#/strumenti/voto/${v.id}"><td class="n">${v.number}</td><td>${e(B.taglia(v.act_subject || v.description || v.subject, 110))}${v.final_vote ? ' <span class="badge badge--neutro">finale</span>' : ""}</td><td><span class="badge badge--${k}">${t}</span></td><td>${v.kind === "quorum_check" ? "" : B.barra(v.in_favor, v.against, v.abstained)}<span class="meta">${v.kind === "quorum_check" ? "" : `${v.in_favor} · ${v.against} · ${v.abstained}`}</span></td></tr>`; }).join("")}</tbody></table></div>`;
+        $("#voti-v").innerHTML = `<div class="tab"><table><thead><tr><th class="n">N.</th><th>Votazione</th><th>Esito</th><th>Ripartizione</th></tr></thead><tbody>${vs.map((v) => { const [t, k] = B.esito(v); return `<tr class="clic" data-vai="#/strumenti/voto/${v.id}"><td class="n">${v.number}</td><td>${e(B.taglia(v.act_subject || B.nomeVoto(v), 110))}${v.final_vote ? ' <span class="badge badge--neutro">finale</span>' : ""}</td><td><span class="badge badge--${k}">${t}</span></td><td>${v.kind === "quorum_check" ? "" : B.barra(v.in_favor, v.against, v.abstained)}<span class="meta">${v.kind === "quorum_check" ? "" : `${v.in_favor} · ${v.against} · ${v.abstained}`}</span></td></tr>`; }).join("")}</tbody></table></div>`;
       } catch (err) { $("#voti-v").innerHTML = errore(err); }
     };
     $("#altre-v").addEventListener("click", elenco);
@@ -244,7 +248,15 @@
   }
   async function voto(box, id) {
     box.innerHTML = testa("voti", "Votazione", id.startsWith("senato") ? "Senato della Repubblica" : "Camera dei deputati") + `<section class="blocco"><div class="aula-box"></div></section><section class="blocco" id="tv" style="margin-top:16px" hidden><h3>Il testo messo ai voti</h3><div id="tv-c"></div></section>`;
-    CH.aulaVoto(box.querySelector(".aula-box"), { id, ramo: id.startsWith("senato") ? "senato" : "camera" });
+    // il titolo della pagina dice cosa si è votato: prima era «Votazione» per tutte
+    CH.aulaVoto(box.querySelector(".aula-box"), { id, ramo: id.startsWith("senato") ? "senato" : "camera" }).then((d) => {
+      if (!d || !box.isConnected || !location.hash.includes(id)) return;
+      const nome = B.taglia(B.nomeVoto(d), 120), at = (d.acts || [])[0], h = box.querySelector(".testa-str h1"), p = box.querySelector(".testa-str p");
+      if (!nome || !h) return;
+      h.textContent = nome; h.classList.toggle("h1-lungo", nome.length > 48); if (at && at.title && p) p.textContent = `${p.textContent} · ${B.taglia(B.titoloAtto(at.subject || at.title).t, 160)}`;
+      const cap = box.querySelector(".aula-v .cap"); if (cap) cap.remove();
+      const ctx = { etichetta: B.taglia(nome, 40), testo: `votazione con vote_id ${id} (${id.startsWith("senato") ? "Senato" : "Camera"}): ${nome}` }; CH.imposta(ctx);
+    });
     CH.imposta({ etichetta: TT("Votazione", "Vote"), testo: `votazione con vote_id ${id} (${id.startsWith("senato") ? "Senato" : "Camera"})` });
     try {
       const r = await B.mcp("get_voted_text", { vote_id: id });
@@ -266,20 +278,29 @@
   }
 
   /* ---------- proposte di legge ---------- */
+  const sigAtto = (ramo, n) => (n ? `${ramo === "senato" ? "S." : "C."} ${e(n)}` : "");
+  // un voto finale appena arrivato può non avere ancora l'atto collegato: il titolo si legge dal riassunto
+  // della seduta, che elenca gli argomenti per intero («disegno di legge: … (A.C. 3212); …»); i titoli dei dibattiti arrivano troncati
+  function attoDalRiassunto(x, s) {
+    const n = (/\b(?:DDL|PDL)\.? (\d+)/i.exec(x.description || "") || [])[1]; if (!n) return {};
+    const m = new RegExp(`(?:disegno|proposta|progetto) di legge: ([^;]+?)\\s*(?:\\(Approvat[^)]*\\)\\s*)?\\(A\\.C\\. ${n}\\b`, "i").exec(s.recap || "");
+    return m ? { act_number: n, act_title: m[1] } : {};
+  }
   async function proposte(box) {
     box.innerHTML = testa("proposte") + `<form class="filtri" id="fp"><label class="vh" for="qp">Cerca una proposta</label><input id="qp" placeholder="Cerca una proposta di legge (es. cittadinanza, caregiver)" style="flex:1"><button class="bt" style="min-height:38px">Cerca</button></form>${avvio(TT("I progetti di legge di Camera e Senato, con l'iter, il voto finale e la legge pubblicata.", "Bills in both houses, with their path, the final vote and the published law."), ["cittadinanza", "caregiver", "legge elettorale", "salario minimo"], "qp")}<div id="ris-p"></div>
       <section class="blocco" style="margin-top:16px"><h3>Votate di recente in Aula<span class="dx">voti finali</span></h3><div id="fin-p">${carica("Cerco i voti finali nelle ultime sedute")}</div></section>`;
     $("#fp").addEventListener("submit", async (ev) => {
       ev.preventDefault(); const q = $("#qp").value.trim(); if (!q) return; $("#ris-p").innerHTML = carica("Cerco negli atti");
       try { const r = await B.mcp("search_parliament", { query: q, doc_type: "act", max_results: 20 }); const xs = (r.dati.results || []).filter((a) => /pdl|ddl|legge|progetto/i.test(`${a.act_kind} ${a.act_type}`));
-        $("#ris-p").innerHTML = `<section class="blocco"><h3>${xs.length} proposte<span class="dx">fra ${B.num(r.dati.total)} atti trovati</span></h3><ul class="lista">${xs.map((a) => `<li><span class="meta">${e(a.act_number || "")} · ${B.ramo(a.chamber)} · ${B.data(a.date)}</span>${a.url ? `<span>${e(B.frase(a.act_title))}</span>${B.link(B.interno(a.url, `${a.chamber === "senato" ? "S." : "C."} ${a.act_number} · ${a.act_title}`), TT("Apri l'atto", "Open the act"))}` : `<span>${e(B.frase(a.act_title))}</span>`}${a.law ? `<span style="font-size:14px">Diventata <a href="${e(a.law.eli || a.law.normattiva_url)}" target="_blank" rel="noopener">${e(a.law.label)}</a></span>` : ""}</li>`).join("") || "<li>Nessuna proposta con queste parole.</li>"}</ul></section>`;
+        $("#ris-p").innerHTML = `<section class="blocco"><h3>${xs.length} proposte<span class="dx">fra ${B.num(r.dati.total)} atti trovati</span></h3><ul class="lista">${xs.map((a) => `<li><span class="meta">${sigAtto(a.chamber, a.act_number)} · ${B.ramo(a.chamber)} · ${B.data(a.date)}</span>${a.url ? `<span>${e(B.frase(a.act_title))}</span>${B.link(B.interno(a.url, `${a.chamber === "senato" ? "S." : "C."} ${a.act_number} · ${a.act_title}`), TT("Apri l'atto", "Open the act"))}` : `<span>${e(B.frase(a.act_title))}</span>`}${a.law ? `<span style="font-size:14px">Diventata <a href="${e(a.law.eli || a.law.normattiva_url)}" target="_blank" rel="noopener">${e(a.law.label)}</a></span>` : ""}</li>`).join("") || "<li>Nessuna proposta con queste parole.</li>"}</ul></section>`;
       } catch (err) { $("#ris-p").innerHTML = errore(err); }
     });
     try {
       const r = await B.mcp("list_sessions", { limit: 25 }); ricorda(r.dati.sessions || []);
       const ss = (r.dati.sessions || []).filter((s) => s.vote_count > 0).slice(0, 8), xs = [];
-      for (const s of ss) { const v = await B.mcp("get_session_votes", { session_id: s.id }); (v.dati.votes || []).filter((x) => x.final_vote && x.act_title).forEach((x) => xs.push({ ...x, s })); }
-      $("#fin-p").innerHTML = xs.length ? `<ul class="lista">${xs.map((x) => { const [t, k] = B.esito(x); return `<li><span class="meta">${B.data(x.s.date)} · ${B.ramo(x.s.chamber)} · ${e(x.act_number || "")}</span><a href="#/strumenti/voto/${x.id}">${e(B.taglia(x.act_title, 200))}</a><span><span class="badge badge--${k}">${t}</span> <span class="meta">${x.in_favor} sì · ${x.against} no</span></span></li>`; }).join("")}</ul>` : `<p style="color:var(--t3)">Nessun voto finale nelle ultime sedute.</p>`;
+      const vv = await Promise.all(ss.map((s) => B.mcp("get_session_votes", { session_id: s.id }).catch(() => null)));
+      ss.forEach((s, i) => ((vv[i] && vv[i].dati.votes) || []).filter((x) => x.final_vote).forEach((x) => { const y = { ...x, ...(x.act_title ? {} : attoDalRiassunto(x, s)), s }; if (y.act_title) xs.push(y); }));
+      $("#fin-p").innerHTML = xs.length ? `<ul class="lista">${xs.map((x) => { const [t, k] = B.esito(x); return `<li><span class="meta">${B.data(x.s.date)} · ${B.ramo(x.s.chamber)} · ${sigAtto(x.s.chamber, x.act_number)}${B.titoloAtto(x.act_title).dl ? ` · ${e(B.titoloAtto(x.act_title).dl)}` : ""}</span><a href="#/strumenti/voto/${x.id}">${e(B.taglia(B.titoloAtto(x.act_title).t, 200))}</a><span><span class="badge badge--${k}">${t}</span> <span class="meta">${x.in_favor} sì · ${x.against} no</span></span></li>`; }).join("")}</ul>` : `<p style="color:var(--t3)">Nessun voto finale nelle ultime sedute.</p>`;
     } catch (err) { $("#fin-p").innerHTML = errore(err); }
   }
 
@@ -312,7 +333,7 @@
       $("#aut-r").innerHTML = `<div class="blocco">${carica(TT("Calcolo l'autorevolezza di tutti i deputati sul tema", "Computing every deputy's authority on the topic"))}</div>`;
       try {
         const r = await fetch("/api/autorevolezza", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic: tema }) });
-        if (!r.ok) throw new Error(TT("Il calcolo dell'autorevolezza non è disponibile: serve il backend locale.", "The authority computation is not available: the local backend is needed."));
+        if (!r.ok) throw new Error(TT("Il calcolo dell'autorevolezza non risponde in questo momento", "The authority computation is not answering right now"));
         const j = await r.json(), attuali = new Set(B.persone().map((p) => p.id));
         dati = (j.deputies || []).map((d) => { const pid = (/p(\d+)$/.exec(d.id || "") || [])[1]; return { ...d, pid, nome: B.nome(`${d.first_name} ${d.last_name}`), sig: B.sigla(d.group) }; }).filter((d) => attuali.has(d.pid));
         const gruppi = B.ORDINE.filter((g) => dati.some((d) => d.sig === g)), comm = [...new Set(dati.flatMap((d) => d.committees || []))].filter((c) => /COMMISSIONE/i.test(c) && !/INCHIESTA|BICAMERALE|PARLAMENTARE/i.test(c)).sort();
@@ -371,7 +392,7 @@
         const xs = r.dati.results || [];
         $("#rr-c").innerHTML = `<p class="occ">${B.num(r.dati.total)} risultati · i primi ${xs.length}</p><ul class="lista">${xs.map((x) => x.type === "speech"
           ? `<li><span class="meta">Intervento · ${B.ramo(x.chamber)} · ${B.data(x.date)} · seduta ${x.session_number}</span><span>${e(B.taglia(x.debate_title, 150))}</span><span class="estratto">«${e(x.text)}»</span><span style="font-size:13.5px">${e(B.nome(`${x.first_name} ${x.last_name}`))} ${B.sig(B.sigla(x.group, x.misto_component))} · ${B.link(x.url, "Apri il resoconto")}</span></li>`
-          : `<li><span class="meta"><b class="ramo-b">${B.ramo(x.chamber)}</b> · ${e((x.act_kind || x.act_type || "atto").replace(/_/g, " "))} ${e(x.act_number || "")} · ${B.data(x.date)}</span>${x.url ? `<span>${e(B.taglia(x.act_subject || B.frase(x.act_title), 160))}</span>${B.link(B.interno(x.url, `${x.chamber === "senato" ? "S." : "C."} ${x.act_number} · ${x.act_title}`), TT("Apri l'atto", "Open the act"))}` : `<span>${e(B.taglia(x.act_subject || B.frase(x.act_title), 160))}</span>`}${x.text ? `<span class="estratto">${e(B.taglia(x.text, 260))}</span>` : ""}${x.law ? `<span style="font-size:14px">Diventato <a href="${e(x.law.eli || x.law.normattiva_url)}" target="_blank" rel="noopener">${e(x.law.label)}</a></span>` : ""}</li>`).join("")}</ul>`;
+          : `<li><span class="meta"><b class="ramo-b">${B.ramo(x.chamber)}</b> · ${e(B.tipoAtto(x.act_kind || x.act_type))} ${e(x.act_number || "")} · ${B.data(x.date)}</span>${x.url ? `<span>${e(B.taglia(x.act_subject || B.frase(x.act_title), 160))}</span>${B.link(B.interno(x.url, `${x.chamber === "senato" ? "S." : "C."} ${x.act_number} · ${x.act_title}`), TT("Apri l'atto", "Open the act"))}` : `<span>${e(B.taglia(x.act_subject || B.frase(x.act_title), 160))}</span>`}${x.text ? `<span class="estratto">${e(B.taglia(x.text, 260))}</span>` : ""}${x.law ? `<span style="font-size:14px">Diventato <a href="${e(x.law.eli || x.law.normattiva_url)}" target="_blank" rel="noopener">${e(x.law.label)}</a></span>` : ""}</li>`).join("")}</ul>`;
       } catch (err) { $("#rr-c").innerHTML = errore(err); }
     };
     $("#fr").addEventListener("submit", (ev) => { ev.preventDefault(); cerca(); });
@@ -389,7 +410,7 @@
         const ss = r.dati.sessions || []; ricorda(ss); prima = r.dati.next_cursor;
         // gerarchia: in alto ramo e data, poi di cosa si è parlato (il titolo), sotto il riassunto
         const html = ss.map((s) => { const temi = (s.debates || []).map((d) => d.title || "").filter((t) => t && !DI_SERVIZIO.test(t)).slice(0, 2).map((t) => B.taglia(t.replace(/\.$/, ""), 110));
-          return `<li><a href="#/strumenti/seduta/${s.id}" class="sed-r"><span class="meta">${B.ramo(s.chamber)} · ${TT("seduta", "sitting")} ${s.number} · ${B.data(s.date)} · ${s.speech_count} ${TT("interventi", "speeches")}${s.vote_count ? ` · ${s.vote_count} ${TT("voti", "votes")}` : ""}</span><b${temi.length ? " data-tr" : ""}>${e(temi.join(" · ") || TT("Comunicazioni e adempimenti", "Announcements and formalities"))}</b><span class="sed-r__t" data-tr>${e(B.taglia((s.recap || "").replace(/^Nella sessione parlamentare del \d+ \S+ \d{4},?\s*/, "").replace(/^./, (x) => x.toUpperCase()), 240))}</span></a></li>`; }).join("");
+          return `<li><a href="#/strumenti/seduta/${s.id}" class="sed-r"><span class="meta">${B.ramo(s.chamber)} · ${TT("seduta", "sitting")} ${s.number} · ${B.data(s.date)} · ${s.speech_count} ${TT("interventi", "speeches")}${s.vote_count ? ` · ${s.vote_count} ${TT("voti", "votes")}` : ""}</span><b${temi.length ? " data-tr" : ""}>${e(temi.join(" · ") || TT("Comunicazioni e adempimenti", "Announcements and formalities"))}</b><span class="sed-r__t" data-tr>${e(B.taglia(B.senzaOre(s.recap).replace(/^Nella sessione parlamentare del \d+ \S+ \d{4},?\s*/, "").replace(/^./, (x) => x.toUpperCase()), 240))}</span></a></li>`; }).join("");
         if (nuovo || !$("#el-s ul")) $("#el-s").innerHTML = `<ul class="lista">${html || "<li>Nessuna seduta trovata.</li>"}</ul>`; else $("#el-s ul").insertAdjacentHTML("beforeend", html);
         $("#altre-s").hidden = !r.dati.has_more;
       } catch (err) { $("#el-s").innerHTML = errore(err); }
@@ -412,13 +433,13 @@
   function votazioniSeduta(vs) {
     if (!vs.length) return `<p style="color:var(--t3)">${TT("Nessuna votazione elettronica.", "No electronic votes.")}</p>`;
     const ok = vs.filter((x) => B.esito(x)[1] === "ok").length;
-    const tipo = (x) => /^ordine del giorno/i.test(x.description || "") ? "odg" : /emendament/i.test(`${x.subject} ${x.description}`) ? "em" : "princ";
-    const titolo = (x) => { const m = /^Ordine del giorno n\. (\S+)\s+(.+?)\s*\(([^)]+)\)\s*$/.exec(x.description || ""); return m ? `${e(B.nome(m[2]))} <small>${e(m[3])} · ${e(m[1])}</small>` : e(B.taglia(x.act_subject || x.description || x.subject, 110)); };
+    const tipo = B.tipoVoto;
+    const titolo = (x) => { const m = /^Ordine del giorno n\. (\S+)\s+(.+?)\s*\(([^)]+)\)\s*$/.exec(x.description || ""); return m ? `${e(B.nome(m[2]))} <small>${e(m[3])} · ${e(m[1])}</small>` : e(B.taglia(x.act_subject || B.nomeVoto(x), 110)); };
     const riga = (x) => { const [t, k] = B.esito(x), tot = (+x.in_favor || 0) + (+x.against || 0) + (+x.abstained || 0) || 1;
       return `<li><a class="riga-v" href="#/strumenti/voto/${x.id}"><i class="esito-p esito-p--${k}" title="${e(t)}"></i><span class="riga-v__t">${titolo(x)}</span><span class="riga-v__n"><span class="mini-b"><b style="width:${(x.in_favor / tot) * 100}%"></b><b style="width:${(x.against / tot) * 100}%"></b></span>${x.in_favor}–${x.against}</span>${B.ico("dx")}</a></li>`; };
-    const gruppi = [["princ", TT("Articoli e voti finali", "Articles and final votes"), true], ["em", TT("Emendamenti", "Amendments"), false], ["odg", TT("Ordini del giorno", "Agenda motions"), false]];
+    const gruppi = [["princ", TT("Articoli e voti finali", "Articles and final votes"), true], ["moz", TT("Mozioni e risoluzioni", "Motions and resolutions"), false], ["em", TT("Emendamenti", "Amendments"), false], ["odg", TT("Ordini del giorno", "Agenda motions"), false]];
     return `<p class="sd-sint">${vs.length} ${TT("votazioni", "votes")} · ${ok} ${TT("approvate", "passed")} · ${vs.length - ok} ${TT("respinte", "rejected")}</p>`
-      + gruppi.map(([k, n, aperto]) => { const xs = vs.filter((x) => tipo(x) === k); if (!xs.length) return ""; return `<details class="piega" ${aperto ? "open" : ""}><summary>${n}<span>${xs.length}</span></summary><ul class="righe">${xs.map(riga).join("")}</ul></details>`; }).join("");
+      + gruppi.map(([k, n, aperto]) => { const xs = vs.filter((x) => tipo(x) === k); if (!xs.length) return ""; if (k !== "princ" && !vs.some((x) => tipo(x) === "princ")) aperto = true; return `<details class="piega" ${aperto ? "open" : ""}><summary>${n}<span>${xs.length}</span></summary><ul class="righe">${xs.map(riga).join("")}</ul></details>`; }).join("");
   }
   async function seduta(box, id) {
     let s = sedute.get(id);
@@ -429,7 +450,7 @@
       box.querySelector(".testa-str h1").textContent = s ? `Seduta n. ${s.number}` : "Seduta";
       if (s) CH.imposta({ etichetta: `${TT("Seduta", "Sitting")} ${s.number}`, testo: `seduta n. ${s.number} della ${B.ramo(s.chamber)} del ${s.date} (session_id ${id}); dibattiti: ${s.debates.map((d) => d.title).join("; ").slice(0, 900)}` });
       { const h = box.querySelector(".testa-str h1"), p = box.querySelector(".testa-str p") || h.insertAdjacentElement("afterend", document.createElement("p")); p.textContent = s ? `${B.ramo(s.chamber)} · ${B.dataLunga(s.date)}` : id; }
-      $("#sd").innerHTML = `<div class="due-col"><section class="blocco"><h3>Di cosa si è parlato${B.info("Riepilogo scritto in automatico dal resoconto")}</h3>${s ? `<p style="margin:0;line-height:1.7">${e(s.recap)}</p><div class="grandi"><div><b>${s.speech_count}</b><span>interventi</span></div><div><b>${s.vote_count}</b><span>votazioni</span></div></div>` : ""}${s ? dibattiti(s.debates) : ""}</section>
+      $("#sd").innerHTML = `<div class="due-col"><section class="blocco"><h3>Di cosa si è parlato${B.info("Riepilogo scritto in automatico dal resoconto")}</h3>${s ? `<p class="sd-recap" id="sd-recap">${e(B.senzaOre(s.recap))}</p><button type="button" class="bt-mini sd-tutto" data-sd-tutto>${TT("Leggi tutto", "Read all")}</button><div class="grandi"><div><b>${s.speech_count}</b><span>interventi</span></div><div><b>${s.vote_count}</b><span>votazioni</span></div></div>` : ""}${s ? dibattiti(s.debates) : ""}</section>
         <section class="blocco"><h3>Votazioni</h3><div id="sd-v">${s && s.vote_count ? carica("Apro le votazioni") : "<p style='color:var(--t3)'>Nessuna votazione elettronica.</p>"}</div></section></div>`;
       if (s && s.vote_count) { const v = await B.mcp("get_session_votes", { session_id: id }); $("#sd-v").innerHTML = votazioniSeduta(v.dati.votes || []); }
     } catch (err) { $("#sd").innerHTML = errore(err); }

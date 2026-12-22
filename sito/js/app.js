@@ -239,6 +239,18 @@
   document.addEventListener("click", (ev) => { if (!ev.target.closest(".testata .marchio")) return; ev.preventDefault(); B.chiudiPannello && B.chiudiPannello();
     if (document.body.dataset.vista || location.hash.length > 2) { history.pushState(null, "", "#/"); rotta(); window.scrollTo(0, 0); } else window.scrollTo({ top: 0, behavior: "smooth" }); });
 
+  /* ---------- telefono: un menu con le voci scritte al posto di quattro icone (card 294, punto 4) ---------- */
+  function menuTelefono() {
+    const qui = location.hash.split("?")[0], altra = window.LANG === "en" ? "Italiano" : "English";
+    const voce = (i, t, attr) => `<button type="button" ${attr}>${B.ico(i)}<span>${e(t)}</span></button>`;
+    B.pannello(TT("Menu", "Menu"), `<nav class="menu-t" aria-label="${e(TT("Strumenti", "Tools"))}">${ST.ELENCO.map((x) => `<a href="#/strumenti/${x.k}"${qui === `#/strumenti/${x.k}` ? ' aria-current="page"' : ""}>${B.ico(x.i)}<span>${e(x.t)}</span></a>`).join("")}</nav>
+      <div class="menu-t menu-t--altro">${voce("storia", TT("Le tue chat", "Your chats"), "data-mt=\"storia\"")}${voce("impost", TT("Criteri e pesi dell'autorevolezza", "Authority criteria and weights"), "data-pesi-prima")}<button type="button" data-mt="lingua" translate="no">${B.ico("mondo")}<span>${altra}</span></button></div>`);
+  }
+  document.addEventListener("click", (ev) => {
+    const m = ev.target.closest("[data-mt]"); if (m) { if (m.dataset.mt === "storia") CH.mostraStoria(); else cambiaLingua(window.LANG === "en" ? "it" : "en"); return; }
+    if (ev.target.closest(".menu-t a")) B.chiudiPannello();
+  });
+
   /* ---------- clic comuni ---------- */
   document.addEventListener("click", (ev) => {
     const c = ev.target.closest("[data-chiedi]"); if (c) { ev.preventDefault(); B.chiudiPannello(); CH.chiedi(TR(c.dataset.chiedi)); return; }
@@ -247,7 +259,7 @@
     const sn = ev.target.closest("circle[data-sen-id]"); if (sn && sn.dataset.senId) { location.hash = `#/strumenti/senatore/${sn.dataset.senId}`; return; }
     const m = ev.target.closest("#apri-menu-str"); if (m) { const u = $("#menu-str"); u.hidden = !u.hidden; m.setAttribute("aria-expanded", !u.hidden); return; }
     if (!ev.target.closest(".menu-str")) $("#menu-str").hidden = true;
-    if (ev.target.closest("#menu-m")) { document.body.toggleAttribute("data-menu"); return; }
+    if (ev.target.closest("#menu-m")) { menuTelefono(); return; }
     const sa = ev.target.closest("[data-salta]"); if (sa) { ev.preventDefault(); const t = document.querySelector(sa.getAttribute("href")); if (t) t.scrollIntoView({ block: "start" }); }
     const an = ev.target.closest('a[href^="#"]:not([href^="#/"])'); if (an && an.getAttribute("href").length > 1 && document.body.dataset.vista && !sa) { ev.preventDefault(); history.pushState(null, "", "#/"); delete document.body.dataset.vista; setTimeout(() => { const t = document.querySelector(an.getAttribute("href")); if (t) t.scrollIntoView(); }, 30); }
   });
@@ -296,13 +308,17 @@
     else [...new Set(ST.ELENCO.map((x) => x.a))].forEach((ar) => add(ar, ST.ELENCO.filter((x) => x.a === ar).map((x) => ({ n: x.t, s: x.b, i: x.i, vai: `#/strumenti/${x.k}`, k: true }))));
     if (q.length > 1) {
       add("Deputati", B.persone().filter((p) => B.norm(p.n).includes(n)).slice(0, 6).map((p) => ({ n: p.n, s: B.NOMI[p.sigla] || p.sigla, vai: `#/strumenti/deputato/${p.id}` })));
+      add(TT("Senatori", "Senators"), senatori.filter((p) => B.norm(p.name).includes(n)).slice(0, 6).map((p) => ({ n: p.name, s: p.groupName || p.group, vai: `#/strumenti/senatore/${p.id}` })));
       add("Gruppi", B.gruppiCamera().filter((g) => B.norm(g.sigla + " " + B.NOMI[g.sigla]).includes(n)).map((g) => ({ n: B.NOMI[g.sigla] || g.sigla, s: `${g.seggi} seggi`, chiedi: `Come ha votato ${B.NOMI[g.sigla] || g.sigla} nelle ultime votazioni importanti?` })));
     }
     lista.innerHTML = h || `<li class="pal__gt">Scrivi un nome, un tema, uno strumento</li>`; sel = q ? 0 : -1; segna();
   };
+  // i senatori arrivano alla prima apertura: prima la palette trovava solo i deputati
+  let senatori = [], chiesti = false;
+  const caricaSenatori = () => { if (chiesti) return; chiesti = true; fetch("/dati/senatori.json").then((r) => r.json()).then((d) => { senatori = d.deputies || []; if (!velo.hidden && inp.value.trim()) disegna(); }).catch(() => { chiesti = false; }); };
   const segna = () => B.$$(".pal__v", lista).forEach((li) => { const on = +li.dataset.n === sel; li.setAttribute("aria-selected", on); if (on) { inp.setAttribute("aria-activedescendant", li.id); li.scrollIntoView({ block: "nearest" }); } }); if (sel < 0) inp.removeAttribute("aria-activedescendant");
   const scegli = (i) => { const x = voci[i]; if (!x) return; chiudi(); if (x.chiedi) CH.chiedi(TR(x.chiedi)); else location.hash = x.vai; };
-  const apri = () => { velo.hidden = false; inp.value = ""; disegna(); inp.focus(); };
+  const apri = () => { caricaSenatori(); velo.hidden = false; inp.value = ""; disegna(); inp.focus(); };
   const chiudi = () => { velo.hidden = true; };
   inp.addEventListener("input", disegna);
   inp.addEventListener("keydown", (ev) => { if (ev.key === "ArrowDown") { sel = Math.min(sel + 1, voci.length - 1); segna(); ev.preventDefault(); } if (ev.key === "ArrowUp") { sel = Math.max(sel - 1, 0); segna(); ev.preventDefault(); } if (ev.key === "Enter") scegli(sel); if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); chiudi(); } if (!inp.value && /^[1-9]$/.test(ev.key)) { const i = voci.findIndex((x) => x.k === +ev.key); if (i >= 0) { ev.preventDefault(); scegli(i); } } });
@@ -329,6 +345,8 @@
   const q = document.getElementById("q-conv"), fab = document.getElementById("chat-fab");
   if (!q || !fab) return;
   let y0 = window.scrollY;
+  // da telefono, negli strumenti, la chat parte ridotta al pulsante «Chiedi»: la barra copriva le ultime righe (card 294, punto 2)
+  const tel = matchMedia("(max-width: 760px)"), strumento = () => tel.matches && document.body.dataset.vista === "strumento";
   // nella conversazione sotto c'è il piè di pagina: conta la fine dell'ultima risposta, non quella della pagina
   const fineChat = () => { if (document.body.dataset.vista !== "conversazione") return false; const t = [...document.querySelectorAll("#conversazione .turno")].pop(); return !!t && t.getBoundingClientRect().bottom <= innerHeight - 40; };
   // la risposta cresce senza che l'utente scorra: si ricontrolla quando cambia l'altezza della chat
@@ -340,6 +358,7 @@
     fab.tabIndex = si ? 0 : -1;
   };
   window.addEventListener("scroll", () => {
+    if (strumento()) { y0 = window.scrollY; return; }
     const y = window.scrollY, d = y - y0;
     // alla fine della chat (o della pagina) la barra resta aperta, pronta per un'altra domanda
     const inFondo = fineChat() || y + innerHeight >= document.documentElement.scrollHeight - 160;
@@ -349,4 +368,10 @@
   }, { passive: true });
   fab.addEventListener("click", () => { stretta(false); q.focus({ preventScroll: true }); });
   q.addEventListener("focus", () => stretta(false));
+  let vista = null;
+  const cambia = () => { const s = strumento() ? location.hash.split("?")[0] : null; if (s && s !== vista) { if (!q.value.trim()) q.blur(); stretta(true); } else if (!s && vista) stretta(false); vista = s; };
+  new MutationObserver(cambia).observe(document.body, { attributes: true, attributeFilter: ["data-vista"] });
+  addEventListener("hashchange", () => setTimeout(cambia, 0)); tel.addEventListener("change", cambia); cambia();
+  // se non ha scritto niente e tocca altrove, la barra si richiude
+  document.addEventListener("pointerdown", (ev) => { if (!strumento() || document.body.hasAttribute("data-barra-stretta") || ev.target.closest(".compositore,.chat-fab,.pannello,dialog")) return; q.blur(); stretta(true); });
 })();

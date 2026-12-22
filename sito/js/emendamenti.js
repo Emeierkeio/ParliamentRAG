@@ -60,6 +60,8 @@
     <div class="em-griglia"><div class="em-skel__col">${righe(9)}</div><div class="em-skel__col em-skel__testo">${righe(14)}</div><div class="em-skel__col">${righe(10)}</div></div></div>`;
 
   /* ---------- elenco delle leggi ---------- */
+  // il titolo della legge sta una volta sola, intero, nel titolo della pagina: prima era ripetuto, il primo troncato
+  const titoloSu = (t, breve) => { const h = document.querySelector("#pagina-c .testa-str h1"); if (!h || (breve && breve.length < 60) || location.hash.includes(ELETTORALE)) return `<h2 class="em-titolo-lungo">${e(t)}</h2>`; h.textContent = t; h.setAttribute("translate", "no"); h.classList.toggle("h1-lungo", t.length > 48); return ""; };
   async function elenco(box) {
     box.insertAdjacentHTML("beforeend", `<div id="em-corpo">${scheletroElenco()}</div>`);
     try { indice = indice || (await leggi("/dati/emendamenti/leggi/index.json")); }
@@ -197,7 +199,7 @@
     const ultimo = [...L.events].reverse().find((x) => x.result);
 
     $("#em-corpo").innerHTML = `<div class="em-testa">
-        <div><p class="em-num">${e(L.bill.numbers.join(" · "))}</p><h2 class="em-titolo-lungo">${e(B.taglia(L.bill.title, 220))}</h2>
+        <div><p class="em-num">${e(L.bill.numbers.join(" · "))}</p>${titoloSu(B.taglia(L.bill.title, 220), L.bill.short)}
         <p class="em-sotto">${L.bill.proponents ? (() => { const pf = L.bill.proponents.split(/,\s*/).filter(Boolean); return `<span title="${e(pf.join(", "))}">Prima firma: ${e(pf[0])}${pf.length > 1 ? ` e altri ${pf.length - 1}` : ""}</span> · `; })() : ""}${B.num(L.amendments.length)} emendamenti</p></div>
         ${ultimo ? votoFinale(ultimo) : ""}</div>
       <nav class="em-fasi" aria-label="Fasi dell'iter" id="em-fasi"></nav>
@@ -361,7 +363,7 @@
     if (!slug) { box.innerHTML = testa("emendamenti", null, "Ogni legge con il suo iter, il testo comma per comma e gli emendamenti che lo toccano."); elenco(box); return; }
     const voce = slug === ELETTORALE ? { title: "Legge elettorale" } : (indice || []).find((x) => x.slug === slug);
     box.innerHTML = testa("emendamenti", voce ? B.taglia(voce.title, 110) : "Emendamenti", null);
-    lettore(box, slug).then(() => { const h = box.querySelector("h1"); const L = cache.get(urlLegge(slug)); if (h && L && !voce) L.then((x) => { h.textContent = B.taglia(x.bill.short || x.bill.title, 110); }); });
+    lettore(box, slug).then(() => { const h = box.querySelector("h1"); const L = cache.get(urlLegge(slug)); if (h && L && !voce) L.then((x) => { if (x.bill.short && x.bill.short.length < 60) h.textContent = x.bill.short; }); });
   }
 
   window.EM = { apri };

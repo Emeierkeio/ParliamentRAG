@@ -17,11 +17,51 @@
   B.frase = (s) => { s = String(s || ""); const m = s.replace(/[^A-Za-zÀ-ÿ]/g, ""); if (!m || (s.match(/[A-ZÀ-Ý]/g) || []).length / m.length < 0.6) return s; const t = s.toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
   B.nome = (s) => String(s || "").toLowerCase().replace(/(^|[\s'’-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
 
+  /* ---------- nomi leggibili per voti e atti (22/12) ----------
+     la fonte scrive «EM 1.4», «DDL 3181-A - VOTO FINALE» e ripete «Conversione in legge del decreto-legge…» in ogni titolo */
+  // titolo dell'atto senza tag, virgolette, numero ripetuto; dl: «decreto-legge 205/2026» quando l'atto lo converte
+  B.titoloAtto = (s) => {
+    let t = String(s || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().replace(/^S\.\s*\d+[\w-]*\.?\s*-\s*/, "").replace(/\s*\((?:approvat|modificat)[^)]*\)/gi, "").replace(/\s*\(\d+[\w-]*\)\s*$/, "").replace(/["“”]/g, "").replace(/, comprensiva dell'errata corrige/i, "")
+      .replace(/^[A-ZÀ-Ý'’ .-]+(?: ed altri)?:\s*(?=\S)/, "").trim();   // «CARFAGNA ed altri: Istituzione…»
+    const m = /^Conversione in legge(?:, con modificazioni,?)?,? del decreto-legge \d+[º°]? \S+ (\d{4}), n\. (\d+)(?:, recante |, concernente |, )(.+)$/i.exec(t);
+    if (m) t = m[3];
+    t = B.frase(t); return { t: t.charAt(0).toUpperCase() + t.slice(1), dl: m ? TT(`decreto-legge ${m[2]}/${m[1]}`, `decree-law ${m[2]}/${m[1]}`) : "" };
+  };
+  const SIGLE = [[/^SUBEM\.?\s+/i, ["Subemendamento", "Subemendamenti"], ["Sub-amendment", "Sub-amendments"]], [/^EM\.?\s+/i, ["Emendamento", "Emendamenti"], ["Amendment", "Amendments"]],
+    [/^ART\.? AGG\.?\s+/i, ["Articolo aggiuntivo", "Articoli aggiuntivi"], ["Additional article", "Additional articles"]], [/^ART\.? PREM\.?\s+/i, ["Articolo premissivo", "Articoli premissivi"], ["Preliminary article", "Preliminary articles"]],
+    [/^ARTICOLO\s+/i, ["Articolo", "Articoli"], ["Article", "Articles"]], [/^ODG\s+/i, ["Ordine del giorno", "Ordini del giorno"], ["Agenda motion", "Agenda motions"]],
+    [/^TAB\s+/i, ["Tab.", "Tabb."], ["Table", "Tables"]], [/^MOZ\s+/i, ["Mozione", "Mozioni"], ["Motion", "Motions"]], [/^RIS\s+/i, ["Risoluzione", "Risoluzioni"], ["Resolution", "Resolutions"]]];
+  // il nome di una votazione per esteso; se la sigla non è fra quelle note resta il testo della fonte
+  B.nomeVoto = (v) => {
+    let d = String(v.description || v.subject || "").trim(), atto = "";
+    const a = /^(?:DDL|PDL)\.? (\d+\S*)\s*-\s*(.+)$/.exec(d); if (a) { atto = `C. ${a[1].replace(/BIS/, "bis")}`; d = a[2]; }
+    const conAtto = (t) => (atto ? `${t}, ${atto}` : t);
+    if (/^VOTO FINALE$/i.test(d)) return conAtto(TT("Voto finale", "Final vote"));
+    const f = /^(?:Ddl\.? (\S+) Art\.\s?(\d+)\S* vot\. questione di fiducia|Votazione Fiducia A\.C\.\s?(\S+))$/i.exec(d);
+    if (f) return `${TT("Questione di fiducia", "Confidence vote")}${f[2] ? TT(`, articolo ${f[2]}`, `, article ${f[2]}`) : ""}, C. ${f[1] || f[3]}`;
+    const u = /^DICHIARAZIONE DI URGENZA PDL (\S+)$/i.exec(d); if (u) return TT(`Dichiarazione d'urgenza, C. ${u[1]}`, `Declaration of urgency, C. ${u[1]}`);
+    for (const [re, it, en] of SIGLE) {
+      if (!re.test(d)) continue;
+      const r = /^((?:\d[\w./-]*)(?:, \d[\w./-]*)*)\s*(.*)$/.exec(d.replace(re, "")); if (!r) break;
+      const c = r[2]; let coda = "";
+      const cp = /^(NO )?CPV (\d+(?:(?:,| E) \d+)*) DISP$/i.exec(c);
+      if (cp) { const n = cp[2].toLowerCase(), piu = /\D/.test(n); coda = cp[1] ? TT(`dispositivo senza ${piu ? "i capoversi" : "il capoverso"} ${n}`, `operative part without paragraph${piu ? "s" : ""} ${n.replace(" e ", " and ")}`) : TT(`${piu ? "capoversi" : "capoverso"} ${n} del dispositivo`, `paragraph${piu ? "s" : ""} ${n.replace(" e ", " and ")} of the operative part`); }
+      else if (c) coda = ({ DISP: TT("dispositivo", "operative part"), DISPOSITIVO: TT("dispositivo", "operative part"), PREMESSA: TT("premessa", "preamble"), RIF: TT("riformulato", "reworded"), "DISPOSITIVO RIFORMULATO": TT("dispositivo riformulato", "reworded operative part"), "PARTE AMMISSIBILE": TT("parte ammissibile", "admissible part"), "PARTE NON PRECLUSA": TT("parte non preclusa", "part not precluded") })[c.toUpperCase()] || c;
+      return conAtto(`${TT(it[+r[1].includes(", ")], en[+r[1].includes(", ")])} ${r[1]}${coda ? `, ${coda}` : ""}`);
+    }
+    return B.frase(String(v.description || v.subject || ""));
+  };
+  B.tipoVoto = (v) => { const d = `${v.subject || ""} ${v.description || ""}`; return /ordine del giorno|\bODG\b/i.test(d) ? "odg" : /emendament|\bEM\b|\bSUBEM\b|\bART\.? (AGG|PREM)\b|^\S+ TAB \d/i.test(d) ? "em" : /\b(MOZ|RIS)\b|mozion|risoluzion/i.test(d) ? "moz" : "princ"; };
+  // riassunti delle sedute: gli orari ripetuti dal resoconto («(ore 9,40). (ore 9,40)») non dicono niente a chi legge
+  B.senzaOre = (s) => String(s || "").replace(/(?:\s*\(ore \d{1,2}(?:[,.:]\s?\d{2})?\)\.?)+(?=\s*;)/gi, "").replace(/\s*\(ore \d{1,2}(?:[,.:]\s?\d{2})?\)/gi, "");
+  B.TIPO_ATTO = { bill: ["progetto di legge", "bill"], government_act: ["atto del Governo", "government act"], eu_act: ["atto dell'Unione europea", "EU act"] };
+  B.tipoAtto = (k) => (B.TIPO_ATTO[k] ? TT(...B.TIPO_ATTO[k]) : String(k || "atto").replace(/_/g, " "));
+
   /* ---------- servizi ---------- */
   B.mcp = async (strumento, argomenti = {}) => {
     const r = await fetch(`/api/mcp/${strumento}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(argomenti) });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.errore || "Il servizio non risponde.");
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j) throw new Error((j && j.errore) || "Il servizio non risponde.");
     return j;
   };
 
@@ -97,7 +137,7 @@
   B.legendaVoto = () => `<div class="legenda">${["favor", "against", "abstain", "absent"].map((k) => `<span><b style="color:${B.colVoto(k)}">●</b> ${B.VOTO[k].toLowerCase()}</span>`).join("")}<span>${matchMedia("(max-width: 760px)").matches ? "tocca un seggio: chi è e come ha votato" : "clic su un seggio: chi è e come ha votato"}</span></div>`;
 
   /* ---------- icone (tratto 1,7, 24×24) ---------- */
-  const I = { scarica: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', legge: '<path d="M12 4v16M6 20h12M5 8h14"/><path d="m5 8-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0z"/>', sx: '<path d="M15 6l-6 6 6 6"/>', dx: '<path d="m9 6 6 6-6 6"/>', cerca: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>', voto: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12.5 2.5 2.5 5-6"/>',
+  const I = { mondo: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.9 5.2 3.9 8.5s-1.300 6.100-3.900 8.500c-2.600-2.400-3.900-5.200-3.900-8.500s1.300-6.100 3.900-8.500z"/>', scarica: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', legge: '<path d="M12 4v16M6 20h12M5 8h14"/><path d="m5 8-2.5 6a2.5 2.5 0 0 0 5 0zM19 8l-2.5 6a2.5 2.5 0 0 0 5 0z"/>', sx: '<path d="M15 6l-6 6 6 6"/>', dx: '<path d="m9 6 6 6-6 6"/>', cerca: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>', voto: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12.5 2.5 2.5 5-6"/>',
     sed: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>', cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h2M12 14h2M16 14h0M8 17h2"/>', aula: '<path d="M4 18a8 8 0 0 1 16 0M8 18a4 4 0 0 1 8 0"/>',
     pers: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>', scudo: '<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>',
     atto: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/>', gruppi: '<circle cx="7" cy="12" r="3"/><circle cx="17" cy="12" r="3"/>',

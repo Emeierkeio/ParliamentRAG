@@ -68,12 +68,14 @@
   function blocco(t, chiave, titolo, dx, html, prima) {
     if (t.annullato && chiave !== "risposta") return document.createElement("section");
     let b = t.el.querySelector(`[data-blocco="${chiave}"]`);
-    if (!b) { b = document.createElement("section"); b.className = "blocco"; b.dataset.blocco = chiave; b.id = `t${t.n}-${chiave}`; const pos = ORDINE_B.indexOf(chiave); const dopo = B.$$("[data-blocco]", t.blocchi).find((x) => ORDINE_B.indexOf(x.dataset.blocco) > pos); dopo ? t.blocchi.insertBefore(b, dopo) : t.blocchi.appendChild(b); if (t.trattieni && chiave !== "risposta") b.hidden = true; aggiornaIndice(t); }
+    if (!b) { b = document.createElement("section"); b.className = "blocco"; b.dataset.blocco = chiave; b.id = `t${t.n}-${chiave}`; const ord = t.temaDossier ? ORDINE_D : ORDINE_B, pos = ord.indexOf(chiave); const dopo = B.$$("[data-blocco]", t.blocchi).find((x) => ord.indexOf(x.dataset.blocco) > pos); dopo ? t.blocchi.insertBefore(b, dopo) : t.blocchi.appendChild(b); if (t.trattieni && chiave !== "risposta") b.hidden = true; aggiornaIndice(t); }
     b.innerHTML = `<h3>${e(titolo)}${dx ? `<span class="dx">${dx}</span>` : ""}</h3>${html}`;
     return b;
   }
   // nei dossier l'ordine di chi fa relazioni istituzionali: quadro, scadenze, chi ci lavora, posizioni, dettaglio, verifiche
-  const ORDINE_B = ["quadro", "arrivo", "chi", "risposta", "grafici", "classifica", "posizioni", "voti", "emendamenti", "persona", "interventi", "schede", "atti", "sedute", "garanzie", "fonti", "iscriviti"];
+  const ORDINE_D = CH.ORDINE_D = ["quadro", "arrivo", "chi", "risposta", "grafici", "classifica", "posizioni", "voti", "emendamenti", "persona", "interventi", "schede", "atti", "sedute", "garanzie", "fonti", "iscriviti"];
+  // in tutte le altre risposte, comprese le posizioni dei gruppi su un tema, prima viene la risposta (22/12)
+  const ORDINE_B = ["risposta", "grafici", "classifica", "posizioni", "quadro", "arrivo", "chi", "voti", "emendamenti", "persona", "interventi", "schede", "atti", "sedute", "garanzie", "fonti", "iscriviti"];
   const NOMI_BLOCCHI = { quadro: "In breve", risposta: "Risposta", garanzie: "Garanzie", posizioni: "Per gruppo", voti: "Voti e Aula", emendamenti: "Emendamenti", chi: "Chi ci lavora", arrivo: "In arrivo", persona: "Persona", interventi: "Interventi", atti: "Atti", sedute: "Sedute", schede: "Schede", fonti: "Fonti", classifica: "Classifica", grafici: "Grafici" };
   // l'indice serve solo quando la risposta ha almeno due parti oltre al testo
   function aggiornaIndice(t) {
@@ -99,19 +101,19 @@
       const legge = (d.acts || []).map((a) => a.law).find(Boolean), atto = (d.acts || [])[0];
       const gruppi = (d.breakdown_by_group || []).map((b) => ({ ...b, sigla: B.sigla(b.party) })).sort((a, b) => B.ORDINE.indexOf(a.sigla) - B.ORDINE.indexOf(b.sigla));
       const [t, k] = B.esito(d);
-      contenitore.innerHTML = `<div class="aula-v"><div>${aula}</div><div style="display:grid;gap:12px;min-width:0"><p class="cap" data-tr>${e(d.subject)}</p>
+      contenitore.innerHTML = `<div class="aula-v"><div>${aula}</div><div style="display:grid;gap:12px;min-width:0"><p class="cap" data-tr>${e(B.nomeVoto(d))}</p>
         <div><span class="badge badge--${k}">${t}</span> <span class="badge badge--neutro">${senato ? "Senato" : "Camera"}${voto.data ? " · " + B.data(voto.data) : ""}</span></div>
         <div class="grandi"><div><b>${d.in_favor}</b><span>sì</span></div><div><b>${d.against}</b><span>no</span></div><div><b>${d.abstained}</b><span>astenuti</span></div></div>
-        ${d.description ? `<p style="margin:0;font-size:14px;color:var(--t2)" data-tr>${e(B.taglia(d.description, 220))}</p>` : ""}
         ${((sig) => { // atto, legge e pagina del voto come righe da toccare, non icone sparse
           const r = [];
-          if (atto && atto.url) r.push(`<a class="colleg" href="${e(B.interno(atto.url, `${/^Doc\./.test(atto.number || "") ? "" : sig + " "}${atto.number} · ${atto.title}`))}">${B.ico("atto")}<span><b>${/^Doc\./.test(atto.number || "") ? "" : sig + " "}${e(atto.number || "")}</b><small data-tr>${e(B.taglia(atto.subject || atto.title, 110))}</small></span>${B.ico("dx")}</a>`);
+          if (atto && atto.url) r.push(`<a class="colleg" href="${e(B.interno(atto.url, `${/^Doc\./.test(atto.number || "") ? "" : sig + " "}${atto.number} · ${atto.title}`))}">${B.ico("atto")}<span><b>${/^Doc\./.test(atto.number || "") ? "" : sig + " "}${e(atto.number || "")}</b><small data-tr>${e(B.taglia(B.titoloAtto(atto.subject || atto.title).t, 110))}</small></span>${B.ico("dx")}</a>`);
           if (legge) r.push(`<a class="colleg" href="${e(legge.eli || legge.normattiva_url)}" target="_blank" rel="noopener">${B.ico("legge")}<span><b>${e(legge.label)}</b><small>${TT("Testo pubblicato su Normattiva", "Published text on Normattiva")}</small></span>${B.ico("esterno")}</a>`);
           if (!location.hash.includes(voto.id)) r.push(`<a class="colleg" href="#/strumenti/voto/${encodeURIComponent(voto.id)}">${B.ico("voto")}<span><b>${TT("La votazione", "The vote")}</b><small>${TT("L'Aula seggio per seggio e il voto dei gruppi", "The floor seat by seat and how groups voted")}</small></span>${B.ico("dx")}</a>`);
           return r.length ? `<div class="collegati">${r.join("")}</div>` : "";
         })(voto.ramo === "senato" || /^senato/.test(voto.id) ? "S." : "C.")}</div></div>
         <div class="gr-voti" role="table" aria-label="${TT("Voto per gruppo", "Vote by group")}">${gruppi.map((b) => `<div class="gr-voti__r" role="row"><span role="cell">${B.sig(b.sigla)}</span><span role="cell">${B.barraLati(b.favor, b.against, b.abstain, b.absent)}</span><span role="cell" class="gr-voti__n"><b style="color:${B.colVoto("favor")}">${b.favor}</b><b style="color:${B.colVoto("abstain")}">${b.abstain}</b><b style="color:${B.colVoto("against")}">${b.against}</b></span></div>`).join("")}</div>`;
-    } catch (err) { contenitore.innerHTML = `<div class="errore">Non riesco ad aprire la votazione: ${e(err.message)}</div>`; }
+      return d;
+    } catch (err) { contenitore.innerHTML = ST.errore(err); return null; }
   };
   function bloccoVoti(t, voti, nota) {
     t.voti = t.voti || [];
@@ -349,7 +351,7 @@
         ["Voci autorevoli", o.authority, voci.length ? `${voci.filter((v) => v.authoritative).length} su ${voci.length} voci citate sono autorevoli secondo i nostri criteri.${voci.filter((v) => !v.authoritative).map((v) => ` ${v.name} (${B.NOMI[B.sigla(v.group)] || v.group || "gruppo non indicato"}) ${v.rank ? `è ${v.rank}ª su ${v.pool_size} nel suo gruppo per autorevolezza sul tema, e contano le prime 5` : "non risulta fra chi ha parlato del tema"}.`).join("")}` : "Nessuna voce citata da valutare."],
         ["Citazioni esatte", o.quotes, cit.length ? `${ok} su ${cit.length} citazioni coincidono con il resoconto.${cit.filter((x) => x.status === "modified").length ? ` ${cit.filter((x) => x.status === "modified").length} modificate rispetto al resoconto.` : ""}${cit.filter((x) => x.status === "omissions").length ? ` ${cit.filter((x) => x.status === "omissions").length} con parti tagliate.` : ""}${cit.filter((x) => x.status === "not_found").length ? ` ${cit.filter((x) => x.status === "not_found").length} non trovate negli interventi.` : ""}` : "Nessuna citazione tra virgolette da controllare."],
       ];
-      { const app = Object.values(o).filter((x) => x && x !== "na").length, esito = app ? `${Object.values(o).filter((x) => x === "pass").length} su ${app} garanzie superate` : "nessun controllo applicabile"; s.fatto(esito); if (t.sp) t.sp.controllato(esito); }
+      { const app = Object.values(o).filter((x) => x && x !== "na").length, esito = app ? `${Object.values(o).filter((x) => x === "pass").length} su ${app} garanzie superate` : "nessun controllo applicabile"; s.fatto(esito); if (t.sp) t.sp.controllato(app ? TT(esito, `${Object.values(o).filter((x) => x === "pass").length} of ${app} guarantees met`) : TT(esito, "no check applies")); }
       blocco(t, "garanzie", "Le tre garanzie", B.info("Controllo automatico sul testo della risposta, fatto da un programma e non da un modello di AI"), `<div class="garanzie g2">${carte.map(([ti, es, tx]) => { const [k, st] = STATO[es] || ["av", "Non applicabile"]; return `<div class="g2__c g2--${k}"><span class="g2__ico">${B.ico(k === "ok" ? "ok" : k === "no" ? "chiudi" : "info")}</span><div><div class="g2__t"><b>${ti}</b><em>${st}</em></div><p>${e(tx)}</p></div></div>`; }).join("")}</div>
         ${cit.filter((x) => x.status === "modified").map((x) => `<div class="avviso"><b>Citazione modificata.</b> «${e(x.quote)}». Il testo del resoconto: «${e(x.closest_passage || "")}» · <a href="${e(x.record_url)}" target="_blank" rel="noopener">resoconto</a></div>`).join("")}`, "posizioni");
     } catch (err) { s.errore(); if (t.sp) t.sp.controllato(TT("controllo non disponibile", "check not available")); }
@@ -642,10 +644,14 @@
     el.insertAdjacentHTML("beforeend", `<div class="azioni"><button data-copia="${n}" aria-label="Copia la risposta" data-tip="Copia la risposta">${B.ico("copia")}</button><button data-utile aria-label="Utile" data-tip="Utile">${B.ico("su")}</button><button data-utile aria-label="Non utile" data-tip="Non utile">${B.ico("giuP")}</button><button data-segnala="${n}" aria-label="Segnala un errore" data-tip="Segnala un errore">${B.ico("segnala")}</button><button data-condividi aria-label="Condividi la conversazione" data-tip="Condividi la conversazione">${B.ico("condividi")}</button></div>`);
     // un dossier (fascicolo o «Dossier su …» dalla scelta dei temi): il PDF con un pulsante che si vede, non solo l'icona
     // un dossier: il pulsante per il PDF in alto, dove si vede subito, e di nuovo in fondo
+    // nelle posizioni dei gruppi sta subito dopo il testo: sopra la risposta non c'è niente
     if (t.dossier || /^\s*(dossier su|dossier on)\b/i.test(q)) {
       const pul = `<p class="pdf-dossier"><button type="button" class="bt bt--primario" data-pdf="${n}">${B.ico("scarica")}${TT("Scarica il dossier in PDF", "Download the dossier as PDF")}</button></p>`;
-      el.querySelector(".blocchi")?.insertAdjacentHTML("beforebegin", pul.replace('class="pdf-dossier"', 'class="pdf-dossier pdf-dossier--su"'));
-      el.querySelector(".azioni")?.insertAdjacentHTML("beforebegin", pul);
+      if (el.classList.contains("turno--posizioni")) el.querySelector('[data-blocco="risposta"]')?.insertAdjacentHTML("beforeend", pul);
+      else {
+        el.querySelector(".blocchi")?.insertAdjacentHTML("beforebegin", pul.replace('class="pdf-dossier"', 'class="pdf-dossier pdf-dossier--su"'));
+        el.querySelector(".azioni")?.insertAdjacentHTML("beforebegin", pul);
+      }
       t.pdf = n;
       if (!t.indice.hidden && !t.indice.querySelector("[data-pdf]")) t.indice.querySelector(".indice-r__in")?.insertAdjacentHTML("beforeend", pdfIndice(n));
     }
@@ -705,10 +711,19 @@
     ol.innerHTML = SEI.map(([k, it, en], i) => `<li data-k="${k}"><span class="sp__c" aria-hidden="true"><span class="sp__n">${i + 1}</span>${B.ico("ok")}</span><b>${TT(it, en)}</b><small></small></li>`).join("");
     prosaEl.before(ol);
     const fatti = new Set(), esito = {};
+    // quando arriva il testo i passaggi scendono sotto la risposta, chiusi: servono nell'attesa, poi distraggono
+    let sotto = null;
+    const scendi = () => {
+      if (sotto) return;
+      sotto = document.createElement("details"); sotto.className = "passi-sotto";
+      sotto.innerHTML = `<summary><b>${TT("Come è nata questa risposta", "How this answer was made")}</b><small></small></summary>`;
+      prosaEl.after(sotto); sotto.appendChild(ol);
+    };
     let coda = false;
     const disegna = (corre) => {
       const ora = corre || (SEI.find(([k]) => !fatti.has(k)) || [])[0];
       SEI.forEach(([k], i) => { const li = ol.children[i]; const st = fatti.has(k) ? "fatto" : k === ora ? (coda ? "coda" : "ora") : "dopo"; li.dataset.stato = st; li.toggleAttribute("aria-current", st === "ora"); li.querySelector("small").textContent = st === "coda" ? TT("in coda", "queued") : esito[k] || ""; });
+      if (sotto) sotto.querySelector("summary small").textContent = fatti.has("controlla") ? esito.controlla || "" : ora === "controlla" ? TT("controllo le citazioni", "checking the quotes") : "";
     };
     const fai = (k, testo) => { fatti.add(k); if (testo) esito[k] = testo; };
     const finoA = (k) => { for (const [x] of SEI) { if (x === k) break; fatti.add(x); } };
@@ -726,13 +741,13 @@
         }
         else if (ev.type === "experts" && !fatti.has("voci")) { const n = (ev.data || []).length; finoA("voci"); fai("voci", n ? TT(`${n} voci autorevoli`, `${n} authoritative voices`) : ""); }
         else if (ev.type === "citation_details") { const n = (ev.citations || []).length; esito.controlla = TT(`${n} citazioni sul resoconto`, `${n} quotes on the record`); }
-        else if (ev.type === "chunk") { finoA("scrive"); disegna("scrive"); return; }
+        else if (ev.type === "chunk") { scendi(); finoA("scrive"); disegna("scrive"); return; }
         disegna();
       },
       // la risposta è scritta; resta il controllo delle tre garanzie, che chiude con controllato()
       fine(n) { finoA("controlla"); if (n) esito.scrive = TT(`${n} gruppi`, `${n} groups`); disegna("controlla"); },
       controllato(testo) { SEI.forEach(([k]) => fatti.add(k)); if (testo) esito.controlla = testo; disegna(); ol.classList.add("finito"); },
-      togli() { ol.remove(); },
+      togli() { ol.remove(); if (sotto) sotto.remove(); },
     };
   }
   // in inglese le citazioni si leggono tradotte; l'icona accanto mostra l'originale del resoconto
@@ -753,6 +768,7 @@
     // ?demo=coda: simula 8 secondi di coda prima della risposta, per vedere l'avviso
     if (new URLSearchParams(location.search).get("demo") === "coda") await new Promise((ok) => { mostraCoda(t, prosaEl); setTimeout(ok, 8000); });
     const nd = (CH.ultimoIntento || {}).dibattiti, sp = seiPassi(prosaEl, nd ? TT(`${nd} dibattiti sul tema`, `${nd} debates on the topic`) : "");
+    if (!t.temaDossier) t.el.classList.add("turno--posizioni");
     t.sp = sp; const come = t.el.querySelector("details.come"); if (come) come.hidden = true;
     prosaEl.addEventListener("fine-coda", () => { if (t.codaTimer) { clearInterval(t.codaTimer); t.codaTimer = null; } prosaEl.innerHTML = `<div class="carica" role="status"><span class="vh">${TT("Scrivo la risposta", "Writing the answer")}</span><i></i><i></i><i></i></div>`; });
     B.caricaSenato().catch(() => {});
@@ -782,7 +798,7 @@
       }
     }
     Object.values(passi).forEach((p) => p.fatto());
-    if (!md.trim() || t.limite) { sp.togli(); t.sp = null; const come = t.el.querySelector("details.come"); if (come) come.hidden = false; return null; }
+    if (!md.trim() || t.limite) { t.el.classList.remove("turno--posizioni"); sp.togli(); t.sp = null; const come = t.el.querySelector("details.come"); if (come) come.hidden = false; return null; }
     prosaEl.innerHTML = mdFascicolo(md, t.n, num); prosaEl.classList.remove("cursore");
     // il dossier del tema: accanto alle posizioni, le sezioni tecniche (emendamenti, chi ci lavora, in arrivo, atti)
     if (window.DOSSIER) t.dossier = DOSSIER.sezioni(t, t.temaDossier || q, blocco);

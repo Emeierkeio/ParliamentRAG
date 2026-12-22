@@ -40,6 +40,19 @@ class TestFormato(unittest.TestCase):
         self.assertEqual(S.titolo_pulito("Seguito della discussione (A.C. 2124-A) (ore 13,31). (ore 13,31)"),
                          "Seguito della discussione (A.C. 2124-A)")
 
+    def test_titolo_del_voto_finale_senza_atto(self):
+        r = ("missioni; seguito della discussione del disegno di legge: S. 2074 - Conversione in legge del decreto-legge "
+             "23 ottobre 2026, n. 193 (Approvato dal Senato) (A.C. 3212) (ore 9,41); seguito della discussione del "
+             "disegno di legge: Campi Flegrei (A.C. 3181-A); interventi (A.C. 3300)")
+        v = S.con_titolo({"description": "DDL 3212 - VOTO FINALE"}, r)
+        self.assertEqual((v["act_number"], v["act_title"]),
+                         ("3212", "S. 2074 - Conversione in legge del decreto-legge 23 ottobre 2026, n. 193"))
+        self.assertEqual(S.con_titolo({"description": "DDL 3181-A - VOTO FINALE"}, r)["act_title"], "Campi Flegrei")
+        for d in ("DDL 3300 - VOTO FINALE", "EM 1.4"):       # senza un titolo certo resta com'è
+            self.assertNotIn("act_title", S.con_titolo({"description": d}, r))
+        self.assertEqual(S.con_titolo({"description": "DDL 3212 - VOTO FINALE", "act_title": "già"}, r)["act_title"], "già")
+        self.assertNotIn("act_title", S.con_titolo({"description": "DDL 3212 - VOTO FINALE"}, None))
+
     def test_voti_senato_assenti_dalle_votazioni_tenute(self):
         v = S.voti_senato({"favor": 60, "against": 20, "abstain": 0, "absent": 0, "total": 80}, 100)
         self.assertEqual((v["total"], v["absent"], v["participationPct"]), (100, 20, 80.0))
