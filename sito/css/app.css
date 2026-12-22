@@ -2361,3 +2361,19 @@ body[data-piede][data-vista]:has(#scelta) .compositore{transform:translate3d(0,0
  .testa-str h1,.pagina .testa-str h1{font-size:34px!important;line-height:1.08;font-weight:700;letter-spacing:-.04em}
  .testa-str h1.h1-lungo{font-size:25px!important;line-height:1.18;letter-spacing:-.03em}
 }
+
+/* piede da telefono: marchio, social, cinque link, sostegno e licenza (23/12). Server MCP, Metodo e Domande puntano a
+   sezioni che sul telefono non ci sono; Zenodo, Hugging Face e autori restano nel piede da computer */
+@media (max-width:760px){
+ body:not([data-vista]):not([data-iscriviti]) .piede{position:relative;padding:20px 20px calc(18px + env(safe-area-inset-bottom))}
+ .piede .marchio{font-size:20px;gap:10px;min-height:36px}.piede .marchio svg{width:26px}
+ .piede__marchio p,.piede h2,.piede .no-m,.piede nav a .ic{display:none!important}
+ .piede__social{position:absolute;top:20px;right:20px;margin:0}
+ .piede__su{display:flex!important;flex-wrap:wrap;gap:0 20px}
+ .piede__marchio{flex:0 0 100%}
+ .piede nav{display:contents}
+ .piede nav a{min-height:40px;width:auto;font-size:14px}
+ .piede__giu{display:block;margin-top:8px;padding-top:12px}
+ .piede__giu,.piede__note{font-size:12px;line-height:1.5}
+ .piede__note{display:block;margin-top:2px}.piede__note span{display:block}
+}
