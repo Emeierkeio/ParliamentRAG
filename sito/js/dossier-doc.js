@@ -47,7 +47,7 @@
     .fonti{list-style:none;padding:0;margin:0}.fonti li{display:grid;grid-template-columns:7mm 1fr;gap:1mm 2mm;padding:2mm 0;border-bottom:1px solid #e4e6eb;break-inside:avoid}
     .fonti .n{font-weight:600;color:#666b79}.fonti li>span:last-child{display:flex;flex-wrap:wrap;gap:0 2mm;align-items:baseline}.fonti small{flex-basis:100%;font-size:9pt;color:#666b79}
     .fonte-g{color:#3b3f4b}
-    .dos-chi>li{grid-template-columns:9mm 1fr!important;align-items:center;column-gap:3mm}.dos-chi .foto img{width:9mm;height:9mm;border-radius:50%;object-fit:cover;display:block}.dos-chi>li>span:last-child{display:grid;gap:.5mm}
+    .dos-chi>li{grid-template-columns:9mm 1fr!important;align-items:center;column-gap:3mm}.dos-chi .foto{width:9mm;height:9mm}.dos-chi .foto img{width:9mm;height:9mm;border-radius:50%;object-fit:cover;display:block}.dos-chi>li>span:last-child{display:grid;gap:.5mm}
     .g2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3mm}
     .g2__c{display:grid;grid-template-columns:7mm 1fr;gap:3mm;padding:4mm;border:1px solid #e4e6eb;border-radius:3mm;background:#f6f7f9;break-inside:avoid}
     .g2__ico{width:7mm;height:7mm;border-radius:50%;display:grid;place-items:center}.g2__ico svg{width:3.8mm;height:3.8mm}

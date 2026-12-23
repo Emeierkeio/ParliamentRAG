@@ -721,6 +721,13 @@
   const SEI = [["capisce", "Capisce la domanda", "Understands the question"], ["cerca", "Cerca nei dati ufficiali", "Searches official data"], ["ordina", "Ordina le evidenze", "Ranks the evidence"], ["voci", "Una voce per gruppo", "One voice per group"], ["scrive", "Scrive la risposta", "Writes the answer"], ["controlla", "Controlla prima di mostrare", "Checks before showing"]];
   // passo del backend del fascicolo (evento progress) → passaggio del metodo
   const DA_PROGRESS = { 1: "cerca", 2: "ordina", 3: "voci", 4: "scrive", 5: "scrive" };
+  // nei passaggi lunghi il nome lascia il posto a quello che il sistema fa in quella fase, una frase ogni pochi secondi
+  const INTANTO = {
+    cerca: [["Cerca nei dati ufficiali", "Searches official data"], ["Legge i resoconti", "Reads the records"], ["Confronta gli interventi", "Compares the speeches"], ["Risale dagli atti ai firmatari", "Traces acts to their signatories"], ["Guarda le commissioni", "Looks at the committees"], ["Sceglie i dibattiti sul tema", "Picks the debates on the topic"]],
+    voci: [["Una voce per gruppo", "One voice per group"], ["Pesa gli interventi", "Weighs the speeches"], ["Guarda gli atti firmati", "Looks at the signed acts"], ["Calcola l'autorevolezza", "Computes authority"]],
+    scrive: [["Scrive la risposta", "Writes the answer"], ["Riassume le posizioni", "Sums up the positions"], ["Sceglie le citazioni", "Picks the quotes"], ["Mette in ordine i gruppi", "Puts the groups in order"]],
+  };
+  const OGNI = 3500;
   function seiPassi(prosaEl, capito) {
     const ol = document.createElement("ol"); ol.className = "sei-passi"; ol.setAttribute("aria-label", TT("Passaggi", "Steps"));
     ol.innerHTML = SEI.map(([k, it, en], i) => `<li data-k="${k}"><span class="sp__c" aria-hidden="true"><span class="sp__n">${i + 1}</span>${B.ico("ok")}</span><b>${TT(it, en)}</b><small></small></li>`).join("");
@@ -734,10 +741,26 @@
       sotto.innerHTML = `<summary><b>${TT("Come è nata questa risposta", "How this answer was made")}</b><small></small></summary>`;
       prosaEl.after(sotto); sotto.appendChild(ol);
     };
-    let coda = false;
+    let coda = false, inCorso = null, da = 0;
+    // la frase cambia e i secondi scorrono finché il passaggio è in corso: l'attesa si vede
+    const batti = () => {
+      if (!ol.isConnected) { clearInterval(orologio); return; }
+      const i = SEI.findIndex(([k]) => k === inCorso); if (i < 0 || coda) return;
+      const passati = Date.now() - da, frasi = INTANTO[inCorso], b = ol.children[i].querySelector("b");
+      if (frasi) {
+        const f = TT(...frasi[Math.floor(passati / OGNI) % frasi.length]);
+        if (b.textContent !== f) { b.textContent = f; b.classList.remove("sp__cambia"); void b.offsetWidth; b.classList.add("sp__cambia"); }
+      }
+      if (passati >= 3000 && !esito[inCorso]) ol.children[i].querySelector("small").textContent = `${Math.floor(passati / 1000)} s`;
+    };
+    const orologio = setInterval(batti, 500);
     const disegna = (corre) => {
       const ora = corre || (SEI.find(([k]) => !fatti.has(k)) || [])[0];
-      SEI.forEach(([k], i) => { const li = ol.children[i]; const st = fatti.has(k) ? "fatto" : k === ora ? (coda ? "coda" : "ora") : "dopo"; li.dataset.stato = st; li.toggleAttribute("aria-current", st === "ora"); li.querySelector("small").textContent = st === "coda" ? TT("in coda", "queued") : esito[k] || ""; });
+      SEI.forEach(([k], i) => { const li = ol.children[i]; const st = fatti.has(k) ? "fatto" : k === ora ? (coda ? "coda" : "ora") : "dopo"; li.dataset.stato = st; li.toggleAttribute("aria-current", st === "ora"); li.querySelector("small").textContent = st === "coda" ? TT("in coda", "queued") : esito[k] || "";
+        if (st !== "ora") { const b = li.querySelector("b"), nome = TT(SEI[i][1], SEI[i][2]); if (b.textContent !== nome) b.textContent = nome; b.classList.remove("sp__cambia"); } });
+      const adesso = coda || fatti.has(ora) ? null : ora || null;
+      if (adesso !== inCorso) { inCorso = adesso; da = Date.now(); }
+      batti();
       if (sotto) sotto.querySelector("summary small").textContent = fatti.has("controlla") ? esito.controlla || "" : ora === "controlla" ? TT("controllo le citazioni", "checking the quotes") : "";
     };
     const fai = (k, testo) => { fatti.add(k); if (testo) esito[k] = testo; };
@@ -761,8 +784,8 @@
       },
       // la risposta è scritta; resta il controllo delle tre garanzie, che chiude con controllato()
       fine(n) { finoA("controlla"); if (n) esito.scrive = TT(`${n} gruppi`, `${n} groups`); disegna("controlla"); },
-      controllato(testo) { SEI.forEach(([k]) => fatti.add(k)); if (testo) esito.controlla = testo; disegna(); ol.classList.add("finito"); },
-      togli() { ol.remove(); if (sotto) sotto.remove(); },
+      controllato(testo) { SEI.forEach(([k]) => fatti.add(k)); if (testo) esito.controlla = testo; disegna(); clearInterval(orologio); ol.classList.add("finito"); },
+      togli() { clearInterval(orologio); ol.remove(); if (sotto) sotto.remove(); },
     };
   }
   // in inglese le citazioni si leggono tradotte; l'icona accanto mostra l'originale del resoconto

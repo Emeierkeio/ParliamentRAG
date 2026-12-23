@@ -1187,7 +1187,11 @@ html,html:has(body:not([data-vista])){scroll-snap-type:none!important}
 .sei-passi li[data-stato=fatto] .sp__n{display:none}
 .sei-passi li[data-stato=fatto] .sp__c .ic{display:block}
 .sei-passi li[data-stato=ora] .sp__c{color:var(--acc);border-color:var(--acc-f)}
-.sei-passi li[data-stato=ora] .sp__c::before{content:"";position:absolute;inset:-1.5px;border-radius:50%;border:2px solid transparent;border-top-color:var(--acc);border-left-color:var(--acc);animation:sp-giro .9s linear infinite}
+.sei-passi li[data-stato=ora] .sp__c::before{content:"";position:absolute;inset:-1.5px;border-radius:50%;border:2.5px solid transparent;border-top-color:var(--acc);border-left-color:var(--acc);animation:sp-giro .9s linear infinite}
+.sei-passi li[data-stato=ora] .sp__c{animation:sp-onda 1.8s ease-out infinite}
+@keyframes sp-onda{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 35%,transparent)}to{box-shadow:0 0 0 9px transparent}}
+.sei-passi .sp__cambia{animation:sp-cambia .35s ease both}
+@keyframes sp-cambia{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @keyframes sp-giro{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.sei-passi li[data-stato=ora] .sp__c::before{animation:none}}
 .sei-passi b{font-size:14px;font-weight:600;color:var(--t);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1716,6 +1720,7 @@ details.come .passi .num{font-size:12px}
 /* i sei passaggi del metodo nella risposta (2/11) */
 .sei-passi{grid-template-columns:repeat(6,minmax(0,1fr))}
 .sei-passi b{white-space:normal;line-height:1.3}
+@media (min-width:761px){.sei-passi b{min-height:2.6em}}
 @media (max-width:760px){.sei-passi{display:flex;overflow-x:auto;padding-bottom:6px}.sei-passi li{flex:0 0 118px}.sei-passi small{display:block}}
 
 /* gerarchia dei testi negli strumenti (2/11): titolo, sottotitolo, poi contenuto; nelle righe riga di contesto, titolo, riassunto */
@@ -1992,9 +1997,21 @@ form.chat.trascina{outline:2px dashed var(--acc);outline-offset:4px}
 .dos-quadro th{text-align:left;font-size:12px;font-weight:600;color:var(--t3);padding:6px 10px 6px 0;border-bottom:1px solid var(--bordo2)}
 .dos-quadro td{vertical-align:top;padding:9px 10px 9px 0;border-bottom:1px solid var(--bordo);color:var(--t2)}
 .dos-quadro td:first-child{white-space:nowrap}.dos-quadro td b{color:var(--t)}
+/* sul telefono cinque colonne non ci stanno: ogni atto diventa una scheda, con il nome della colonna accanto al dato */
+@media screen and (max-width:760px){
+ .dos-quadro{display:block;min-width:0;font-size:14.5px}
+ .dos-quadro thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+ .dos-quadro tbody{display:block}
+ .dos-quadro tr{display:grid;gap:5px;padding:14px 0;border-bottom:1px solid var(--bordo)}
+ .dos-quadro tr:last-child{border-bottom:0}
+ .dos-quadro td{display:block;padding:0;border:0;min-width:0;overflow-wrap:anywhere}
+ .dos-quadro td:nth-child(2){color:var(--t);margin-bottom:4px}
+ .dos-quadro td[data-l]{position:relative;padding-left:11.5em;min-height:1.5em}
+ .dos-quadro td[data-l]::before{content:attr(data-l);position:absolute;left:0;white-space:nowrap;color:var(--t3);font-size:.94em}
+}
 .dos-news p{margin:0 0 10px;color:var(--t2)}.dos-news .news__riga{max-width:520px}.dos-news .news__msg{margin-top:8px}
 .pdf-dossier{margin:18px 0 6px}.pdf-dossier .bt{display:inline-flex;align-items:center;gap:8px}.pdf-dossier .ic{width:17px;height:17px}
-.dos-chi>li{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:center}.dos-chi .foto img{width:40px;height:40px;border-radius:50%;object-fit:cover;display:block}.dos-chi>li>span:last-child{display:grid;gap:2px}
+.dos-chi>li{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:center}.dos-chi .foto{width:40px;height:40px;border-radius:50%}.dos-chi .foto img{width:40px;height:40px;border-radius:50%;object-fit:cover;display:block}.dos-chi>li>span:last-child{display:grid;gap:2px}
 .pdf-dossier--su{margin:4px 0 18px}
 /* il PDF del dossier nell'indice della risposta: in coda alla barra, o sotto le voci quando l'indice è a destra */
 .indice-r__pdf{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font:600 12.5px var(--f-ui);color:var(--t);background:transparent;border:1px solid var(--bordo2);border-radius:8px;padding:5px 10px;cursor:pointer;white-space:nowrap}
