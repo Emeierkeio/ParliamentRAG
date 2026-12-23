@@ -409,7 +409,7 @@ def fascicolo(domanda: str, pesi: dict | None, lingua: str, ip: str, misure: dic
     tempi: dict[str, float] = {}
     token_spesa, token_ip = modello.SPESA.set(spesa), IP.set(ip)
     token_scadenza = _SCADENZA.set(t0 + TEMPO_MAX)
-    pool = ThreadPoolExecutor(max_workers=1)
+    pool = ThreadPoolExecutor(max_workers=2)        # il passo in corso e l'analista, che corre accanto all'autorevolezza
     try:
         yield from _fascicolo(domanda, pesi, lingua, ip, en, misure, pool, tempi)
     except GeneratorExit:                           # il browser ha chiuso la connessione: non è un errore, ma il registro lo dice
@@ -491,14 +491,22 @@ def _fascicolo(domanda: str, pesi: dict | None, lingua: str, ip: str, en: bool, 
             yield passo(3)
             t = time.monotonic()
             persone = sorted({e["speaker_id"] for e in ev if e["speaker_id"]})
+            generatore, trovate = GenerationPipeline(), list(ev)
+            analisi = _in_thread(pool, lambda: generatore.analyst.analyze(domanda, trovate))
+
+            def posti_verificati():
+                # i posti con le regole della verifica (una connessione sua: la verifica usa più query)
+                with connessione() as cv:
+                    return posti_della_verifica(cv, domanda, rami, persone, ip)
+
             f = _in_thread(pool, lambda: in_parallelo(
                 lambda: autorevolezza(c, domanda, ambito, persone, pesi, ip),
-                lambda: giudica_dibattiti(domanda, ev)))
+                lambda: giudica_dibattiti(domanda, ev),
+                lambda: None if pesi else posti_verificati()))
             yield from _in_attesa(f)
-            punti = f.result()[0]
-            # i posti con le regole della verifica (una connessione sua: la verifica usa più query)
-            with connessione() as cv:
-                verificati = posti_della_verifica(cv, domanda, rami, persone, ip) if punti and not pesi else None
+            punti, _, verificati = f.result()
+            if not punti:
+                verificati = None
             tempi["autorevolezza"] = time.monotonic() - t
             for e in ev:
                 e["authority_score"] = punti.get(e["speaker_id"], {}).get("score", 0.0)
@@ -517,9 +525,9 @@ def _fascicolo(domanda: str, pesi: dict | None, lingua: str, ip: str, en: bool, 
             t = time.monotonic()
             set_group_votes(compute_group_votes(c, ev, tuple(rami)))
             partiti = gruppi.nomi(rami)
-            f = _in_thread(pool, lambda: GenerationPipeline().generate(
+            f = _in_thread(pool, lambda: generatore.generate(
                 query=domanda, evidence_list=ev, query_context=(ris.get("metadata") or {}).get("rewritten_query"),
-                parties=partiti, scope=tuple((r, 19) for r in rami)))
+                parties=partiti, scope=tuple((r, 19) for r in rami), analisi=analisi.result))
             yield from _in_attesa(f)
             gen = f.result()
             tempi["generazione"] = time.monotonic() - t

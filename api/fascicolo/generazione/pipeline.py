@@ -9,7 +9,7 @@ seguono le citazioni fase per fase e controllano che siano tutte risolte.
 import re
 import time
 import logging
-from typing import List, Dict, Any, Optional, Tuple
+from typing import Callable, List, Dict, Any, Optional, Tuple
 from datetime import datetime
 
 from .analyst import ClaimAnalyst
@@ -103,6 +103,7 @@ class GenerationPipeline:
         query_context: Optional[str] = None,
         parties: Optional[List[str]] = None,
         scope: Optional[Tuple[Tuple[str, int], ...]] = None,
+        analisi: Optional[Callable[[], Dict[str, Any]]] = None,
     ) -> Dict[str, Any]:
         """Esegue tutta la pipeline di generazione, con l'integrità delle citazioni.
 
@@ -111,13 +112,15 @@ class GenerationPipeline:
         dei rami caricati); una richiesta su un ramo passa i suoi gruppi.
         scope (i rami della richiesta) decide se il testo parla di deputati,
         senatori o parlamentari.
+        analisi, se c'è, dà il risultato dell'analista già avviato da chi
+        chiama (servizio.py lo lancia mentre calcola l'autorevolezza).
         Restituisce il testo finale con citazioni, metadati e resoconto di integrità.
         """
         from .integrator import reset_chambers, set_chambers
 
         token = set_chambers(tuple(c for c, _ in scope) if scope else None)
         try:
-            return self._generate(query, evidence_list, stream_callback, query_context, parties)
+            return self._generate(query, evidence_list, stream_callback, query_context, parties, analisi)
         finally:
             reset_chambers(token)
 
@@ -128,6 +131,7 @@ class GenerationPipeline:
         stream_callback: Optional[callable],
         query_context: Optional[str],
         parties: Optional[List[str]],
+        analisi: Optional[Callable[[], Dict[str, Any]]] = None,
     ) -> Dict[str, Any]:
         start_time = datetime.now()
         pipeline_metadata = {
@@ -151,8 +155,19 @@ class GenerationPipeline:
         # analista, integratore e validatore di coerenza usano il client OpenAI
         # sincrono: girano in un thread, così mentre aspettano il ciclo degli
         # eventi continua a servire le altre pipeline e /api/health
-        claims_result = self.analyst.analyze(query, evidence_list)
+        claims_result = analisi() if analisi else self.analyst.analyze(query, evidence_list)
         claims = claims_result.get("claims", [])
+        if analisi:
+            # l'analista è partito prima dell'ultima scelta delle evidenze: via gli id che non ci sono più, e i claim che
+            # si reggevano solo su quelli
+            presenti = {e.get("evidence_id") for e in evidence_list}
+            tenuti = []
+            for claim in claims:
+                ids = claim.get("evidence_ids") or []
+                claim["evidence_ids"] = [i for i in ids if i in presenti]
+                if claim["evidence_ids"] or not ids:
+                    tenuti.append(claim)
+            claims = tenuti
 
         pipeline_metadata["stages"]["analyst"] = {
             "claims_count": len(claims),

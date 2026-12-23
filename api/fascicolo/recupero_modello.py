@@ -20,6 +20,8 @@ log = logging.getLogger(__name__)
 MODELLO_RISCRITTURA = "gpt-5.6-luna"
 PAROLE_MASSIME = 5
 MODELLO_GIUDIZIO = "gpt-6.1-terra"    # classificazione breve: un modello che non ragiona risponde in un secondo
+# quando terra resta in coda risponde luna: più severo o più largo sui casi dubbi, uguale su quasi tutti i «T»
+RISERVA_GIUDIZIO = "gpt-5.6-luna"
 TITOLI_MASSIMI = 80
 SUL_TEMA, GENERICO, ALTRO = "T", "G", "A"
 ORDINE = {SUL_TEMA: 0, GENERICO: 1, None: 1, ALTRO: 2}
@@ -125,8 +127,8 @@ def giudica_dibattiti(domanda: str, titoli: Iterable[str], ip: str | None = None
             return dict(_CACHE[chiave])
     elenco = "\n".join(f"{i}. {t[:220]}" for i, t in enumerate(unici, 1))
     try:
-        testo = modello.chat(MODELLO_GIUDIZIO, [{"role": "user", "content": PROMPT_GIUDIZIO.format(domanda=domanda, titoli=elenco)}],
-                             ip=ip, massimo=1500, timeout=25, temperature=0, response_format={"type": "json_object"})
+        testo = modello.chat_svelta(MODELLO_GIUDIZIO, [{"role": "user", "content": PROMPT_GIUDIZIO.format(domanda=domanda, titoli=elenco)}],
+                             riserva=RISERVA_GIUDIZIO, ip=ip, massimo=1500, timeout=25, temperature=0, response_format={"type": "json_object"})
         grezzi = json.loads(testo or "{}").get("giudizi", {})
     except (modello.ModelloNonDisponibile, ValueError, AttributeError) as e:
         log.warning("giudizio dei dibattiti non riuscito: %s", e)

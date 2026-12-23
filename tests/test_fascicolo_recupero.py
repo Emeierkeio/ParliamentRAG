@@ -1,9 +1,12 @@
 """Recupero delle evidenze del fascicolo: funzioni pure, e alcune prove sul database locale (saltate se non c'è)."""
 
 import datetime as dt
+import threading
+import time
 import unittest
+from unittest import mock
 
-from api.fascicolo import recupero_commissioni as comm
+from api.fascicolo import modello, recupero_commissioni as comm
 from api.fascicolo.recupero import Ambito, prima_la_legge, risolvi_ambito, statistiche
 from api.fascicolo.recupero_canali import _modello_re, _titolo, parole_chiave, similarita, url_intervento
 from api.fascicolo.recupero_fusione import deduplica, fondi, scegli
@@ -68,6 +71,38 @@ class Ambiti(unittest.TestCase):
               e("g1", "A", "2026-10-13", dpfp, True, "GovernmentMember")]
         # A ha una voce autorevole sulla legge; B ne ha solo una non autorevole, C e il governo non ne hanno
         self.assertEqual([x["id"] for x in prima_la_legge(ev, "2026-10-30")], ["a2", "b1", "b2", "c1", "c2", "g1"])
+
+
+class ChiamataSvelta(unittest.TestCase):
+    def test_la_riserva_supera_il_modello_in_coda(self):
+        libera, chiesti = threading.Event(), []
+
+        def finta(nome, *a, **k):
+            chiesti.append(nome)
+            if nome == "primo":
+                libera.wait(5)
+            return nome
+        with mock.patch.object(modello, "chat", side_effect=finta):
+            t = time.monotonic()
+            self.assertEqual(modello.chat_svelta("primo", [], riserva="secondo", dopo=0.05), "secondo")
+            self.assertLess(time.monotonic() - t, 2)
+            libera.set()
+        self.assertEqual(chiesti, ["primo", "secondo"])
+
+    def test_la_riserva_solo_se_serve(self):
+        with mock.patch.object(modello, "chat", side_effect=lambda nome, *a, **k: nome) as c:
+            self.assertEqual(modello.chat_svelta("primo", [], riserva="secondo", dopo=1), "primo")
+            self.assertEqual(c.call_count, 1)
+
+        def rotto(nome, *a, **k):
+            if nome == "primo":
+                raise modello.ModelloNonDisponibile("no")
+            return nome
+        with mock.patch.object(modello, "chat", side_effect=rotto):
+            self.assertEqual(modello.chat_svelta("primo", [], riserva="secondo", dopo=1), "secondo")
+        with mock.patch.object(modello, "chat", side_effect=modello.ModelloNonDisponibile("no")):
+            with self.assertRaises(modello.ModelloNonDisponibile):
+                modello.chat_svelta("primo", [], riserva="secondo", dopo=1)
 
 
 class Gruppi(unittest.TestCase):

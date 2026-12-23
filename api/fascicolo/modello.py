@@ -4,10 +4,12 @@ dimensioni). La spesa si somma a quella della chat (agente._conta), così vale l
 
 from __future__ import annotations
 
+import contextvars
 import json
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextvars import ContextVar
 
 from pipeline.ambiente import env
@@ -82,6 +84,34 @@ def chat(modello: str, messaggi: list[dict], ip: str | None = None, json_schema:
     r = _post(CHAT, corpo, timeout)
     _spesa(modello, r.get("usage") or {}, ip)
     return (r["choices"][0]["message"].get("content") or "").strip()
+
+
+def chat_svelta(nome: str, messaggi: list[dict], riserva: str, dopo: float = 5.0, **altro) -> str:
+    """`chat` per le chiamate brevi che bloccano il resto. A ondate OpenAI tiene in coda 20-50 secondi richieste che di
+    solito ne prendono due (gpt-6.1-terra, 23/12/2026), e rifarle allo stesso modello non serve: resta in coda anche la
+    seconda. Dopo `dopo` secondi, o se il primo non risponde, si chiede anche al modello di `riserva`; vale la prima
+    risposta che arriva."""
+    pool = ThreadPoolExecutor(max_workers=2)
+
+    def parti(quale: str):
+        return pool.submit(contextvars.copy_context().run, lambda: chat(quale, messaggi, **altro))
+
+    try:
+        prima = parti(nome)
+        attese = {prima}
+        if not wait(attese, timeout=dopo).done or prima.exception():
+            attese.add(parti(riserva))
+        errore: Exception | None = None
+        while attese:
+            fatte, attese = wait(attese, return_when=FIRST_COMPLETED)
+            for f in fatte:
+                try:
+                    return f.result()
+                except ModelloNonDisponibile as e:
+                    errore = e
+        raise errore or ModelloNonDisponibile("il modello non risponde")
+    finally:
+        pool.shutdown(wait=False)
 
 
 def vettori(testi: list[str], ip: str | None = None) -> list[list[float]]:
