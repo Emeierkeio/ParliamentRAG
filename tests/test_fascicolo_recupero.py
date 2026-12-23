@@ -40,6 +40,23 @@ class Ambiti(unittest.TestCase):
         fisso = Ambito(da=dt.date(2023, 5, 1))
         self.assertEqual(risolvi_ambito("nel 2026", fisso).da, dt.date(2023, 5, 1))
 
+    def test_legge_di_bilancio(self):
+        def periodo(q, oggi=dt.date(2026, 12, 23)):
+            a = risolvi_ambito(q, oggi=oggi)
+            return a.da, a.a
+        # senza anno è quella in corso
+        self.assertEqual(periodo("legge di bilancio"), (dt.date(2026, 10, 1), None))
+        self.assertEqual(periodo("cosa dicono i gruppi sulla manovra economica?"), (dt.date(2026, 10, 1), None))
+        self.assertEqual(periodo("legge di bilancio", dt.date(2027, 2, 1)), (dt.date(2026, 10, 1), None))
+        # con l'anno finanziario, la sessione dell'autunno prima
+        self.assertEqual(periodo("legge di bilancio 2024"), (dt.date(2023, 10, 1), dt.date(2023, 12, 31)))
+        self.assertEqual(periodo("la manovra del 2026"), (dt.date(2025, 10, 1), dt.date(2025, 12, 31)))
+        # un confronto fra due leggi, le leggi al plurale e le altre manovre restano su tutta la legislatura
+        self.assertEqual(periodo("legge di bilancio 2024 e legge di bilancio 2026"), (None, None))
+        self.assertEqual(periodo("le leggi di bilancio"), (None, None))
+        self.assertEqual(periodo("manovra di Heimlich a scuola"), (None, None))
+        self.assertEqual(periodo("la legge di bilancio discussa nel 2025"), (dt.date(2025, 1, 1), dt.date(2025, 12, 31)))
+
 
 class Gruppi(unittest.TestCase):
     def test_partito_fra_i_rami(self):

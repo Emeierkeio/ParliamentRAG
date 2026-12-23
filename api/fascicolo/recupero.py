@@ -101,12 +101,31 @@ _CAMERA = re.compile(r"\b((all[ao']|nell[ao']|dell[ao']|in)\s*camera\b(?!\s+di\s
                      re.IGNORECASE)
 _ANNO = re.compile(r"\b(?:nel|del|durante il)\s+(20\d{2})\b", re.IGNORECASE)
 _DALL_ANNO = re.compile(r"\bdal\s+(20\d{2})\b", re.IGNORECASE)
+# la legge di bilancio per un anno («legge di bilancio 2026») o senza anno: allora è quella in corso
+_BILANCIO = re.compile(r"\b(?:legge di bilancio|legge finanziaria|manovra(?: (?:finanziaria|economica|di bilancio))?|finanziaria)"
+                       r"(?: per il| del)? (20\d{2})\b", re.IGNORECASE)
+_BILANCIO_IN_CORSO = re.compile(r"\b(?:legge di bilancio|legge finanziaria|manovra (?:finanziaria|economica|di bilancio))\b"
+                                r"|^\W*(?:la )?manovra\W*$", re.IGNORECASE)
+_UN_ANNO = re.compile(r"\b20\d{2}\b")
 
 
-def risolvi_ambito(domanda: str, ambito: Ambito | None = None) -> Ambito:
+def _sessione_di_bilancio(domanda: str, oggi: dt.date) -> tuple[dt.date, dt.date | None] | None:
+    """Il periodo in cui il Parlamento discute la legge di bilancio nominata nella domanda: quella per il 2026 si
+    esamina fra ottobre e dicembre 2025. Senza un anno è l'ultima, dal 1° ottobre più recente a oggi: altrimenti il
+    recupero mescola le leggi di bilancio di tutta la legislatura e la risposta può parlare di una vecchia."""
+    anni = {int(x) for x in _BILANCIO.findall(domanda)}
+    if len(anni) == 1 and len(set(_UN_ANNO.findall(domanda))) == 1:
+        prima = anni.pop() - 1
+        return dt.date(prima, 10, 1), dt.date(prima, 12, 31)
+    if _BILANCIO_IN_CORSO.search(domanda) and not _UN_ANNO.search(domanda):
+        return dt.date(oggi.year if oggi.month >= 10 else oggi.year - 1, 10, 1), None
+    return None
+
+
+def risolvi_ambito(domanda: str, ambito: Ambito | None = None, oggi: dt.date | None = None) -> Ambito:
     """L'ambito di una domanda. Se l'ambito copre i due rami e la domanda ne nomina uno solo, si cerca in quello (come
     il selettore del sito lasciato su «entrambi»); un ambito su un ramo vince sulla domanda. Senza periodo, un anno
-    detto nella domanda («nel 2026», «dal 2024») diventa il periodo."""
+    detto nella domanda («nel 2026», «dal 2024») diventa il periodo; la legge di bilancio porta alla sua sessione."""
     ambito = ambito or Ambito()
     rami = list(ambito.rami)
     nominati = [r for r, rx in (("camera", _CAMERA), ("senato", _SENATO)) if rx.search(domanda or "")]
@@ -115,7 +134,9 @@ def risolvi_ambito(domanda: str, ambito: Ambito | None = None) -> Ambito:
     da, a = ambito.da, ambito.a
     if da is None and a is None:
         anni = sorted({int(x) for x in _ANNO.findall(domanda or "")})
-        if len(anni) == 1:
+        if (sessione := _sessione_di_bilancio(domanda or "", oggi or dt.date.today())):
+            da, a = sessione
+        elif len(anni) == 1:
             da, a = dt.date(anni[0], 1, 1), dt.date(anni[0], 12, 31)
         elif (m := _DALL_ANNO.search(domanda or "")):
             da = dt.date(int(m.group(1)), 1, 1)
