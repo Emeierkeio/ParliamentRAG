@@ -4,7 +4,7 @@ import datetime as dt
 import unittest
 
 from api.fascicolo import recupero_commissioni as comm
-from api.fascicolo.recupero import Ambito, risolvi_ambito, statistiche
+from api.fascicolo.recupero import Ambito, prima_la_legge, risolvi_ambito, statistiche
 from api.fascicolo.recupero_canali import _modello_re, _titolo, parole_chiave, similarita, url_intervento
 from api.fascicolo.recupero_fusione import deduplica, fondi, scegli
 from api.fascicolo.recupero_gruppi import chiave, componente_senato, partito
@@ -56,6 +56,18 @@ class Ambiti(unittest.TestCase):
         self.assertEqual(periodo("le leggi di bilancio"), (None, None))
         self.assertEqual(periodo("manovra di Heimlich a scuola"), (None, None))
         self.assertEqual(periodo("la legge di bilancio discussa nel 2025"), (dt.date(2025, 1, 1), dt.date(2025, 12, 31)))
+
+    def test_prima_il_dibattito_sulla_legge(self):
+        legge, dpfp = "Bilancio di previsione dello Stato per l'anno finanziario 2027", "Documento programmatico di finanza pubblica"
+
+        def e(cid, part, giorno, titolo, autorevole, ruolo="Deputy"):
+            return {"id": cid, "party": part, "date": giorno, "debate_title": titolo, "authoritative": autorevole, "speaker_role": ruolo}
+        ev = [e("a1", "A", "2026-10-13", dpfp, True), e("a2", "A", "2026-12-20", legge, True),
+              e("b1", "B", "2026-10-13", dpfp, True), e("b2", "B", "2026-12-20", legge, False),
+              e("c1", "C", "2026-10-13", dpfp, True), e("c2", "C", "2026-11-20", "Interrogazioni", True),
+              e("g1", "A", "2026-10-13", dpfp, True, "GovernmentMember")]
+        # A ha una voce autorevole sulla legge; B ne ha solo una non autorevole, C e il governo non ne hanno
+        self.assertEqual([x["id"] for x in prima_la_legge(ev, "2026-10-30")], ["a2", "b1", "b2", "c1", "c2", "g1"])
 
 
 class Gruppi(unittest.TestCase):

@@ -143,6 +143,51 @@ def risolvi_ambito(domanda: str, ambito: Ambito | None = None, oggi: dt.date | N
     return Ambito(rami=rami, da=da, a=a)
 
 
+# il titolo del dibattito dice che si discute la legge di bilancio, non il Documento di finanza pubblica che la precede
+_DIBATTITO_BILANCIO = re.compile(r"bilancio di previsione dello stato|legge di bilancio|manovra", re.IGNORECASE)
+
+
+def _presentazione_bilancio(c: psycopg.Connection, domanda: str, ambito: Ambito) -> dt.date | None:
+    """Il giorno in cui è arrivato alle Camere il disegno di legge di bilancio della domanda; None se la domanda è su
+    altro, se il periodo l'ha scelto chi chiede o se il disegno di legge non c'è ancora."""
+    sessione = _sessione_di_bilancio(domanda or "", dt.date.today())
+    if not sessione or ambito.da != sessione[0]:
+        return None
+    anno = sessione[0].year
+    r = c.execute(r"""SELECT min(date) AS giorno FROM act WHERE kind = 'bill' AND date BETWEEN %s AND %s
+                      AND title ~* %s""",
+                  (sessione[0], dt.date(anno, 12, 31),
+                   rf'^(S\. [0-9]+\. *[-–] *)?"?bilancio di previsione dello stato per l.anno finanziario {anno + 1}')).fetchone()
+    return r["giorno"] if r else None
+
+
+def _brani_sulla_legge(righe: list[dict], giorno: dt.date, presi: set[str], massimo: int) -> list[dict]:
+    """Per ogni gruppo e per il governo i migliori brani del dibattito sulla legge di bilancio non ancora `presi`, al più
+    `massimo` e uno per persona: danno più voci fra cui trovare quelle autorevoli."""
+    out, per_lato, voci = [], Counter(), set()
+    for r in righe:
+        lato = _lato_o_partito(r) if r["partito"] else None
+        if (lato is None or r["date"] < giorno.isoformat() or not _DIBATTITO_BILANCIO.search(r["debate"] or "")
+                or r["chunk_id"] in presi or per_lato[lato] >= massimo or (lato, r["speaker"]["uri"]) in voci):
+            continue
+        per_lato[lato] += 1
+        voci.add((lato, r["speaker"]["uri"]))
+        out.append(dict(r, canali=["dibattito"], debate_relevance=SUL_TEMA))
+    return out
+
+
+def prima_la_legge(ev: list[dict], giorno: str) -> list[dict]:
+    """Legge di bilancio: chi (gruppo o governo) ha una voce autorevole nel dibattito sul disegno di legge tiene solo le
+    evidenze dal `giorno` della presentazione in poi. Gli altri tengono anche quelle di prima, sul Documento di finanza
+    pubblica: così nessun gruppo perde la voce. Va chiamata dopo aver segnato `authoritative`."""
+    def chi(e: dict) -> str:
+        return NOME_GOVERNO if e.get("speaker_role") == "GovernmentMember" else e.get("party") or ""
+
+    con_voce = {chi(e) for e in ev if str(e.get("date") or "") >= giorno and e.get("authoritative", True)
+                and _DIBATTITO_BILANCIO.search(e.get("debate_title") or "")}
+    return [e for e in ev if str(e.get("date") or "") >= giorno or chi(e) not in con_voce]
+
+
 def _vicini_interventi(c: psycopg.Connection, vettore: str, ambito: Ambito, k: int, sommari: bool,
                        persone: list[str] | None = None) -> list[dict]:
     return vicini(c, vettore, ["speech"], k, rami=ambito.rami, da=ambito.da, a=ambito.a, persone=persone,
@@ -328,6 +373,11 @@ def recupera(c: psycopg.Connection, domanda: str, ambito: Ambito | None = None, 
             per_lato[lato] += 1
     risultati += dibattito
 
+    # legge di bilancio: più voci dal dibattito sul disegno di legge; servizio.py sceglie poi con l'autorevolezza
+    presentata = _presentazione_bilancio(c, domanda, ambito)
+    if presentata:
+        risultati += _brani_sulla_legge(sorted(pool, key=lambda r: r["_rango"]), presentata, presi, MINIMO_PER_PARTITO)
+
     for r in risultati:
         r.pop("_rango", None)
         r.setdefault("debate_relevance", None)
@@ -348,6 +398,7 @@ def recupera(c: psycopg.Connection, domanda: str, ambito: Ambito | None = None, 
         "vettore": v,
         "metadata": {
             "ambito": ambito.come_dict(),
+            "legge_presentata": presentata.isoformat() if presentata else None,
             "rewritten_query": testo if testo != domanda else None,
             "relevance": pertinenza,
             "dense_channel_count": len(densi),

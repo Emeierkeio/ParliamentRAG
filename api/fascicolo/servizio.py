@@ -507,6 +507,8 @@ def _fascicolo(domanda: str, pesi: dict | None, lingua: str, ip: str, en: bool, 
                 for e in ev:
                     e["authoritative"] = (e.get("speaker_role") == "GovernmentMember"
                                           or posti.get(e["speaker_id"], {}).get("rank", 99) <= AUTORITA_PRIME)
+            if (presentata := (ris.get("metadata") or {}).get("legge_presentata")):
+                ev = recupero.prima_la_legge(ev, presentata)
             schede = _schede(c, persone)
             yield evento({"type": "experts", "data": esperti_iniziali(ev, punti, schede)})
 
